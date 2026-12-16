@@ -3,6 +3,7 @@ package org.jconomy.integration.spigot.harness;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -88,5 +89,17 @@ class SpigotIntegrationSettingsTests {
         assertEquals(Path.of("target/integration-runs"), settings.runRoot());
         assertEquals("1.21.8", settings.spigotVersion());
         assertEquals("jellyrekt-minecraft-test-runtime:latest", settings.dockerImageName());
+        assertEquals(Duration.ofMinutes(30), settings.buildToolsTimeout());
+    }
+
+    @Test
+    void resolveReadsTheBuildToolsTimeout() {
+        SpigotIntegrationSettings settings = SpigotIntegrationSettings.resolve(
+                Map.of("jconomy.integration.buildTools.timeout", "PT45M"),
+                Map.of(),
+                Path.of("/home/test-user")
+        );
+
+        assertEquals(Duration.ofMinutes(45), settings.buildToolsTimeout());
     }
 }

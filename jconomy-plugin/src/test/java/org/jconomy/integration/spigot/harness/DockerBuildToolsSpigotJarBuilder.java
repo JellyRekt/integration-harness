@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 
 class DockerBuildToolsSpigotJarBuilder implements SpigotJarBuilder {
 
@@ -14,19 +15,23 @@ class DockerBuildToolsSpigotJarBuilder implements SpigotJarBuilder {
 
     private final ProcessRunner processRunner;
     private final String runtimeImageName;
+    private final Duration timeout;
 
-    DockerBuildToolsSpigotJarBuilder(ProcessRunner processRunner, String runtimeImageName) {
+    DockerBuildToolsSpigotJarBuilder(ProcessRunner processRunner, String runtimeImageName, Duration timeout) {
         this.processRunner = Objects.requireNonNull(processRunner, "processRunner");
         this.runtimeImageName = Objects.requireNonNull(runtimeImageName, "runtimeImageName");
+        this.timeout = Objects.requireNonNull(timeout, "timeout");
     }
 
     @Override
     public Path buildSpigotJar(Path buildToolsJar, String spigotVersion, Path workspace) {
         createDirectories(workspace);
+        String containerName = "spigot-buildtools-" + UUID.randomUUID().toString().substring(0, 8);
 
         ProcessResult result = processRunner.run(
                 List.of(
                         "docker", "run", "--rm",
+                        "--name", containerName,
                         "-v", buildToolsJar.toAbsolutePath() + ":" + CONTAINER_BUILD_TOOLS_JAR + ":ro",
                         "-v", workspace.toAbsolutePath() + ":" + CONTAINER_OUTPUT_DIRECTORY,
                         "-w", "/build",
@@ -35,8 +40,13 @@ class DockerBuildToolsSpigotJarBuilder implements SpigotJarBuilder {
                         "--rev", spigotVersion,
                         "--output-dir", CONTAINER_OUTPUT_DIRECTORY
                 ),
-                Duration.ofMinutes(30)
+                timeout
         );
+
+        if (result.timedOut()) {
+            processRunner.run(List.of("docker", "kill", containerName), Duration.ofSeconds(30));
+            throw new IllegalStateException("BuildTools timed out after " + timeout + ".");
+        }
 
         if (!result.isSuccess()) {
             throw new IllegalStateException("BuildTools failed to build Spigot jar.");

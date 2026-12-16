@@ -35,7 +35,7 @@ class JConomySpigotIT {
                 settings.cacheRoot(),
                 manifest,
                 new HttpArtifactFetcher(),
-                new DockerBuildToolsSpigotJarBuilder(processRunner, settings.dockerImageName())
+                new DockerBuildToolsSpigotJarBuilder(processRunner, settings.dockerImageName(), settings.buildToolsTimeout())
         );
         Path spigotJar = cacheManager.ensureSpigotJar();
 

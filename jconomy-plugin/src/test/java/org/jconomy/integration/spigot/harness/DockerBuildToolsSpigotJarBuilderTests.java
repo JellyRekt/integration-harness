@@ -6,6 +6,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -38,11 +39,30 @@ class DockerBuildToolsSpigotJarBuilderTests {
         assertFalse(Files.exists(workspace.resolve("BuildTools.jar")));
     }
 
+    @Test
+    void buildKillsTheContainerAndReportsATimeout() throws IOException {
+        Path buildToolsJar = Files.writeString(tempDir.resolve("BuildTools.jar"), "buildtools");
+        ProcessRunner runner = (command, timeout) -> {
+            commands.add(command);
+            return new ProcessResult(-1, "", "", commands.size() == 1);
+        };
+        var builder = new DockerBuildToolsSpigotJarBuilder(runner, "runtime:image", Duration.ofMinutes(2));
+
+        IllegalStateException error = assertThrows(
+                IllegalStateException.class,
+                () -> builder.buildSpigotJar(buildToolsJar, "1.21.8", tempDir.resolve("workspace")));
+
+        List<String> run = commands.getFirst();
+        String containerName = run.get(run.indexOf("--name") + 1);
+        assertEquals(List.of("docker", "kill", containerName), commands.get(1));
+        assertEquals("BuildTools timed out after PT2M.", error.getMessage());
+    }
+
     private DockerBuildToolsSpigotJarBuilder builder(int exitCode) {
         ProcessRunner runner = (command, timeout) -> {
             commands.add(command);
             return new ProcessResult(exitCode, "", "", false);
         };
-        return new DockerBuildToolsSpigotJarBuilder(runner, "runtime:image");
+        return new DockerBuildToolsSpigotJarBuilder(runner, "runtime:image", Duration.ofMinutes(30));
     }
 }

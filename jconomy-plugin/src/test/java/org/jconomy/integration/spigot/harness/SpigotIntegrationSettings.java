@@ -1,6 +1,7 @@
 package org.jconomy.integration.spigot.harness;
 
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.Map;
 
 record SpigotIntegrationSettings(
@@ -8,7 +9,8 @@ record SpigotIntegrationSettings(
         Path runRoot,
         boolean keepRuns,
         String spigotVersion,
-        String dockerImageName
+        String dockerImageName,
+        Duration buildToolsTimeout
 ) {
 
     private static final String CACHE_PROPERTY = "jellyrekt.test.cache";
@@ -17,9 +19,11 @@ record SpigotIntegrationSettings(
     private static final String RUN_ROOT_PROPERTY = "jconomy.integration.runRoot";
     private static final String SPIGOT_VERSION_PROPERTY = "jconomy.integration.spigot.version";
     private static final String DOCKER_IMAGE_PROPERTY = "jconomy.integration.docker.image";
+    private static final String BUILD_TOOLS_TIMEOUT_PROPERTY = "jconomy.integration.buildTools.timeout";
 
     private static final String DEFAULT_SPIGOT_VERSION = "1.21.8";
     private static final String DEFAULT_DOCKER_IMAGE = "jellyrekt-minecraft-test-runtime:latest";
+    private static final Duration DEFAULT_BUILD_TOOLS_TIMEOUT = Duration.ofMinutes(30);
 
     static SpigotIntegrationSettings fromSystem() {
         return resolve(System.getProperties().stringPropertyNames().stream()
@@ -42,8 +46,11 @@ record SpigotIntegrationSettings(
         boolean keepRuns = Boolean.parseBoolean(properties.getOrDefault(KEEP_RUNS_PROPERTY, "false"));
         String spigotVersion = resolveString(properties, SPIGOT_VERSION_PROPERTY).orElse(DEFAULT_SPIGOT_VERSION);
         String dockerImageName = resolveString(properties, DOCKER_IMAGE_PROPERTY).orElse(DEFAULT_DOCKER_IMAGE);
+        Duration buildToolsTimeout = resolveString(properties, BUILD_TOOLS_TIMEOUT_PROPERTY)
+                .map(Duration::parse)
+                .orElse(DEFAULT_BUILD_TOOLS_TIMEOUT);
 
-        return new SpigotIntegrationSettings(cacheRoot, runRoot, keepRuns, spigotVersion, dockerImageName);
+        return new SpigotIntegrationSettings(cacheRoot, runRoot, keepRuns, spigotVersion, dockerImageName, buildToolsTimeout);
     }
 
     private static Path resolveCacheRoot(
