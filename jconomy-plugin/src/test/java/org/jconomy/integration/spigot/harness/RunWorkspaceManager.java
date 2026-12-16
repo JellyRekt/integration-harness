@@ -35,7 +35,9 @@ class RunWorkspaceManager {
         createDirectories(runDirectory.resolve("logs"));
 
         copy(request.cachedSpigotJar(), runDirectory.resolve("server.jar"));
-        copy(request.jconomyPluginJar(), runDirectory.resolve("plugins/JConomy.jar"));
+        for (Path pluginJar : request.pluginJars()) {
+            copy(pluginJar, runDirectory.resolve("plugins").resolve(pluginJar.getFileName()));
+        }
 
         write(runDirectory.resolve("eula.txt"), "eula=true\n");
         write(runDirectory.resolve("server.properties"), serverProperties(serverPort));

@@ -30,18 +30,20 @@ class RunWorkspaceManagerTests {
         Files.createDirectories(pluginJar.getParent());
         Files.writeString(cachedSpigotJar, "spigot");
         Files.writeString(pluginJar, "plugin");
+        Path vaultJar = Files.writeString(tempDir.resolve("build/VaultUnlocked-2.21.0.jar"), "vault");
 
         RunWorkspaceManager manager = new RunWorkspaceManager(runRoot, new FixedPortAllocator(25565, 25575));
         RunWorkspace workspace = manager.createWorkspace(new RunWorkspaceRequest(
                 "jconomy-spigot-basic",
                 cachedSpigotJar,
-                pluginJar,
+                List.of(pluginJar, vaultJar),
                 List.of("Alice", "Bob")
         ));
 
         assertFalse(Files.exists(workspace.runDirectory().resolve("stale.txt")));
         assertEquals("spigot", Files.readString(workspace.runDirectory().resolve("server.jar")));
         assertEquals("plugin", Files.readString(workspace.runDirectory().resolve("plugins/JConomy.jar")));
+        assertEquals("vault", Files.readString(workspace.runDirectory().resolve("plugins/VaultUnlocked-2.21.0.jar")));
     }
 
     @Test
@@ -57,7 +59,7 @@ class RunWorkspaceManagerTests {
         RunWorkspace workspace = manager.createWorkspace(new RunWorkspaceRequest(
                 "jconomy-spigot-basic",
                 cachedSpigotJar,
-                pluginJar,
+                List.of(pluginJar),
                 List.of("Alice", "Bob")
         ));
 
@@ -89,7 +91,7 @@ class RunWorkspaceManagerTests {
         RunWorkspace workspace = manager.createWorkspace(new RunWorkspaceRequest(
                 "jconomy-spigot-ports",
                 cachedSpigotJar,
-                pluginJar,
+                List.of(pluginJar),
                 List.of("Alice")
         ));
 

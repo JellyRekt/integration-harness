@@ -6,7 +6,7 @@ import java.util.List;
 record RunWorkspaceRequest(
         String testId,
         Path cachedSpigotJar,
-        Path jconomyPluginJar,
+        List<Path> pluginJars,
         List<String> knownPlayers
 ) {
 }

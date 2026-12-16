@@ -48,7 +48,7 @@ class JConomySpigotIT {
         RunWorkspace workspace = workspaceManager.createWorkspace(new RunWorkspaceRequest(
                 "jconomy-spigot-basic",
                 spigotJar,
-                pluginJar,
+                List.of(pluginJar),
                 List.of("Alice", "Bob")
         ));
 
