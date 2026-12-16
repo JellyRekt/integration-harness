@@ -9,6 +9,8 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -17,19 +19,30 @@ class DockerBuildToolsSpigotJarBuilderTests {
     @TempDir
     Path tempDir;
 
+    private final List<List<String>> commands = new ArrayList<>();
+
     @Test
-    void buildMountsARelativeWorkspaceByItsAbsolutePath() throws IOException {
+    void buildRunsBuildToolsInsideTheContainerAndWritesOnlyTheJarToTheWorkspace() throws IOException {
         Path buildToolsJar = Files.writeString(tempDir.resolve("BuildTools.jar"), "buildtools");
         Path workspace = Path.of("").toAbsolutePath().relativize(tempDir.resolve("workspace"));
-        List<List<String>> commands = new ArrayList<>();
-        ProcessRunner failingRunner = (command, timeout) -> {
+
+        assertThrows(IllegalStateException.class, () -> builder(1).buildSpigotJar(buildToolsJar, "1.21.8", workspace));
+
+        List<String> command = commands.getFirst();
+        assertTrue(command.contains(buildToolsJar.toAbsolutePath() + ":/opt/buildtools/BuildTools.jar:ro"));
+        assertTrue(command.contains(workspace.toAbsolutePath() + ":/out"));
+        assertEquals("/build", command.get(command.indexOf("-w") + 1));
+        assertEquals(
+                List.of("java", "-jar", "/opt/buildtools/BuildTools.jar", "--rev", "1.21.8", "--output-dir", "/out"),
+                command.subList(command.size() - 7, command.size()));
+        assertFalse(Files.exists(workspace.resolve("BuildTools.jar")));
+    }
+
+    private DockerBuildToolsSpigotJarBuilder builder(int exitCode) {
+        ProcessRunner runner = (command, timeout) -> {
             commands.add(command);
-            return new ProcessResult(1, "", "failed", false);
+            return new ProcessResult(exitCode, "", "", false);
         };
-
-        var builder = new DockerBuildToolsSpigotJarBuilder(failingRunner, "runtime:image");
-        assertThrows(IllegalStateException.class, () -> builder.buildSpigotJar(buildToolsJar, "1.21.8", workspace));
-
-        assertTrue(commands.getFirst().contains(workspace.toAbsolutePath() + ":/build"));
+        return new DockerBuildToolsSpigotJarBuilder(runner, "runtime:image");
     }
 }

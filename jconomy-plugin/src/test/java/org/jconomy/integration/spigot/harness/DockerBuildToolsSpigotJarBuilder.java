@@ -1,11 +1,16 @@
 package org.jconomy.integration.spigot.harness;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
 
 class DockerBuildToolsSpigotJarBuilder implements SpigotJarBuilder {
+
+    private static final String CONTAINER_BUILD_TOOLS_JAR = "/opt/buildtools/BuildTools.jar";
+    private static final String CONTAINER_OUTPUT_DIRECTORY = "/out";
 
     private final ProcessRunner processRunner;
     private final String runtimeImageName;
@@ -17,21 +22,18 @@ class DockerBuildToolsSpigotJarBuilder implements SpigotJarBuilder {
 
     @Override
     public Path buildSpigotJar(Path buildToolsJar, String spigotVersion, Path workspace) {
-        Path buildToolsInWorkspace = workspace.resolve("BuildTools.jar");
-        try {
-            java.nio.file.Files.createDirectories(workspace);
-            java.nio.file.Files.copy(buildToolsJar, buildToolsInWorkspace, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-        } catch (java.io.IOException exception) {
-            throw new IllegalStateException("Failed to prepare BuildTools workspace.", exception);
-        }
+        createDirectories(workspace);
 
         ProcessResult result = processRunner.run(
                 List.of(
                         "docker", "run", "--rm",
-                        "-v", workspace.toAbsolutePath() + ":/build",
+                        "-v", buildToolsJar.toAbsolutePath() + ":" + CONTAINER_BUILD_TOOLS_JAR + ":ro",
+                        "-v", workspace.toAbsolutePath() + ":" + CONTAINER_OUTPUT_DIRECTORY,
                         "-w", "/build",
                         runtimeImageName,
-                        "java", "-jar", "BuildTools.jar", "--rev", spigotVersion
+                        "java", "-jar", CONTAINER_BUILD_TOOLS_JAR,
+                        "--rev", spigotVersion,
+                        "--output-dir", CONTAINER_OUTPUT_DIRECTORY
                 ),
                 Duration.ofMinutes(30)
         );
@@ -41,10 +43,18 @@ class DockerBuildToolsSpigotJarBuilder implements SpigotJarBuilder {
         }
 
         Path expectedSpigotJar = workspace.resolve("spigot-" + spigotVersion + ".jar");
-        if (java.nio.file.Files.exists(expectedSpigotJar)) {
+        if (Files.exists(expectedSpigotJar)) {
             return expectedSpigotJar;
         }
 
         throw new IllegalStateException("BuildTools completed but no expected Spigot jar was found.");
+    }
+
+    private static void createDirectories(Path workspace) {
+        try {
+            Files.createDirectories(workspace);
+        } catch (IOException exception) {
+            throw new IllegalStateException("Failed to prepare BuildTools workspace.", exception);
+        }
     }
 }
