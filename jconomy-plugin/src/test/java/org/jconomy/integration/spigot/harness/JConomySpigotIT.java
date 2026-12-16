@@ -9,7 +9,6 @@ import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @EnabledIfSystemProperty(named = "jconomy.integration.spigot", matches = "true")
@@ -65,11 +64,11 @@ class JConomySpigotIT {
 
         RunningSpigotServer server = lifecycle.start(workspace);
         try {
-            assertTrue(rcon.execute("jconomy account create Alice").success());
-            assertTrue(rcon.execute("jconomy account create Bob").success());
-            assertTrue(rcon.execute("jconomy balance add Alice default 100").success());
-            assertTrue(rcon.execute("jconomy balance get Alice default").success());
-            assertFalse(rcon.execute("jconomy account create Mallory").output().isBlank());
+            assertOutputContains(rcon, "jconomy account create Alice", "Created account for Alice");
+            assertOutputContains(rcon, "jconomy account create Bob", "Created account for Bob");
+            assertOutputContains(rcon, "jconomy balance add Alice gold 100", "Added 100 gold to Alice");
+            assertOutputContains(rcon, "jconomy balance get Alice gold", "Alice's gold balance: 100");
+            assertOutputContains(rcon, "jconomy account create Mallory", "Unknown player: Mallory");
         } finally {
             lifecycle.stop(server);
         }
@@ -79,9 +78,15 @@ class JConomySpigotIT {
         JConomyDatabaseAssertions.assertAccountExists(database, "Alice");
         JConomyDatabaseAssertions.assertAccountExists(database, "Bob");
         JConomyDatabaseAssertions.assertAccountMissing(database, "Mallory");
-        JConomyDatabaseAssertions.assertBalance(database, "Alice", "world", "default", new BigDecimal("100"));
+        JConomyDatabaseAssertions.assertBalance(database, "Alice", "world", "gold", new BigDecimal("100"));
         success = true;
 
         RunWorkspaceCleanup.cleanup(workspace.runDirectory(), settings.keepRuns(), success);
+    }
+
+    private static void assertOutputContains(CommandExecutor rcon, String command, String expected) {
+        CommandResult result = rcon.execute(command);
+        assertTrue(result.delivered(), () -> "RCON did not deliver '" + command + "': " + result.output());
+        assertTrue(result.output().contains(expected), () -> "'" + command + "' answered: " + result.output());
     }
 }

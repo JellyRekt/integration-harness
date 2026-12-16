@@ -72,7 +72,7 @@ class SpigotServerLifecycleManager {
     private boolean waitForRconHealthCheck(long deadline) {
         while (System.nanoTime() < deadline) {
             CommandResult result = commandExecutor.execute("version");
-            if (result.success()) {
+            if (result.delivered()) {
                 return true;
             }
             pause();

@@ -15,7 +15,7 @@ class RconCommandExecutorTests {
 
         CommandResult result = executor.execute("version");
 
-        assertFalse(result.success());
+        assertFalse(result.delivered());
     }
 
     @Test

@@ -1,7 +1,7 @@
 package org.jconomy.integration.spigot.harness;
 
 record CommandResult(
-        boolean success,
+        boolean delivered,
         String output
 ) {
 }
