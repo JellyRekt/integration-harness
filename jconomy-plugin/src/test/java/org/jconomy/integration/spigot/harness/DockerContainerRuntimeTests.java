@@ -32,6 +32,16 @@ class DockerContainerRuntimeTests {
     }
 
     @Test
+    void startMountsARelativeRunDirectoryByItsAbsolutePath() {
+        RecordingProcessRunner runner = new RecordingProcessRunner();
+        Path runDirectory = Path.of("target/integration-runs/jconomy-it-1");
+
+        new DockerContainerRuntime(runner).start("jconomy-it-1", "runtime:image", new RunWorkspace(runDirectory, 25565, 25575));
+
+        assertTrue(runner.commands.getFirst().contains(runDirectory.toAbsolutePath() + ":/server"));
+    }
+
+    @Test
     void startFailsWhenDockerRunFails() {
         RecordingProcessRunner runner = new RecordingProcessRunner();
         runner.results.add(new ProcessResult(1, "", "failed", false));

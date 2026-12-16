@@ -18,7 +18,7 @@ class DockerContainerRuntime implements ContainerRuntime {
         List<String> command = List.of(
                 "docker", "run", "-d", "--rm",
                 "--name", containerName,
-                "-v", workspace.runDirectory() + ":/server",
+                "-v", workspace.runDirectory().toAbsolutePath() + ":/server",
                 "-w", "/server",
                 "-p", "127.0.0.1:" + workspace.rconPort() + ":" + RunWorkspace.CONTAINER_RCON_PORT,
                 imageName,

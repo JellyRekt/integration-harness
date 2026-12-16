@@ -28,7 +28,7 @@ class DockerBuildToolsSpigotJarBuilder implements SpigotJarBuilder {
         ProcessResult result = processRunner.run(
                 List.of(
                         "docker", "run", "--rm",
-                        "-v", workspace + ":/build",
+                        "-v", workspace.toAbsolutePath() + ":/build",
                         "-w", "/build",
                         runtimeImageName,
                         "java", "-jar", "BuildTools.jar", "--rev", spigotVersion
