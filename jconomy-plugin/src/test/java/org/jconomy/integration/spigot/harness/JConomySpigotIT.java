@@ -43,12 +43,15 @@ class JConomySpigotIT {
         if (!Files.exists(pluginJar)) {
             throw new IllegalStateException("Expected plugin artifact is missing: " + pluginJar);
         }
+        Path vaultJar = new PluginJarCache(settings.cacheRoot(), new HttpArtifactFetcher())
+                .ensure(List.of(manifest.plugin("VaultUnlocked")))
+                .getFirst();
 
         RunWorkspaceManager workspaceManager = new RunWorkspaceManager(settings.runRoot(), new SystemPortAllocator());
         RunWorkspace workspace = workspaceManager.createWorkspace(new RunWorkspaceRequest(
                 "jconomy-spigot-basic",
                 spigotJar,
-                List.of(pluginJar),
+                List.of(vaultJar, pluginJar),
                 List.of("Alice", "Bob")
         ));
 
