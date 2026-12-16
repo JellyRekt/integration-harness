@@ -58,6 +58,24 @@ class DockerBuildToolsSpigotJarBuilderTests {
         assertEquals("BuildTools timed out after PT2M.", error.getMessage());
     }
 
+    @Test
+    void buildFailureIncludesTheEndOfBuildToolsOutput() throws IOException {
+        Path buildToolsJar = Files.writeString(tempDir.resolve("BuildTools.jar"), "buildtools");
+        String output = java.util.stream.IntStream.rangeClosed(1, 40)
+                .mapToObj(line -> "line " + line)
+                .collect(java.util.stream.Collectors.joining("\n"));
+        ProcessRunner runner = (command, timeout) -> new ProcessResult(1, output, "", false);
+        var builder = new DockerBuildToolsSpigotJarBuilder(runner, "runtime:image", Duration.ofMinutes(30));
+
+        IllegalStateException error = assertThrows(
+                IllegalStateException.class,
+                () -> builder.buildSpigotJar(buildToolsJar, "1.21.8", tempDir.resolve("workspace")));
+
+        assertTrue(error.getMessage().contains("line 11\n"));
+        assertTrue(error.getMessage().endsWith("line 40"));
+        assertFalse(error.getMessage().contains("line 10\n"));
+    }
+
     private DockerBuildToolsSpigotJarBuilder builder(int exitCode) {
         ProcessRunner runner = (command, timeout) -> {
             commands.add(command);
