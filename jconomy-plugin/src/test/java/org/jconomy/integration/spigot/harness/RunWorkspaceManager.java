@@ -32,7 +32,6 @@ class RunWorkspaceManager {
         int rconPort = portAllocator.nextPort();
 
         createDirectories(runDirectory.resolve("plugins"));
-        createDirectories(runDirectory.resolve("plugins/JConomy"));
         createDirectories(runDirectory.resolve("logs"));
 
         copy(request.cachedSpigotJar(), runDirectory.resolve("server.jar"));
@@ -41,7 +40,6 @@ class RunWorkspaceManager {
         write(runDirectory.resolve("eula.txt"), "eula=true\n");
         write(runDirectory.resolve("server.properties"), serverProperties(serverPort, rconPort));
         write(runDirectory.resolve("usercache.json"), userCacheJson(request.knownPlayers()));
-        write(runDirectory.resolve("plugins/JConomy/config.yml"), jconomyConfig());
 
         return new RunWorkspace(runDirectory, serverPort, rconPort);
     }
@@ -119,16 +117,6 @@ class RunWorkspaceManager {
 
         json.append("]\n");
         return json.toString();
-    }
-
-    private String jconomyConfig() {
-        return String.join("\n", List.of(
-                "storage:",
-                "  type: sqlite",
-                "  sqlite:",
-                "    path: /server/plugins/JConomy/jconomy.db",
-                ""
-        ));
     }
 
     private void deleteRecursively(Path root) {

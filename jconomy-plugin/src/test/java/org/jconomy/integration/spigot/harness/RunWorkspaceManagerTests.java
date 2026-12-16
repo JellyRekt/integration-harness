@@ -73,8 +73,7 @@ class RunWorkspaceManagerTests {
         assertTrue(userCache.contains("\"name\": \"Bob\""));
         assertFalse(userCache.contains("Mallory"));
 
-        String jconomyConfig = Files.readString(workspace.runDirectory().resolve("plugins/JConomy/config.yml"));
-        assertTrue(jconomyConfig.contains("/server/plugins/JConomy/jconomy.db"));
+        assertFalse(Files.exists(workspace.runDirectory().resolve("plugins/JConomy/config.yml")));
     }
 
     @Test
