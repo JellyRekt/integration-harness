@@ -26,6 +26,7 @@ class SpigotArtifactCacheManagerTests {
         SpigotArtifactCacheManager manager = new SpigotArtifactCacheManager(
                 tempDir,
                 "1.21.8",
+                "b203",
             sha256("buildtools"),
                 downloader,
                 builder
@@ -49,6 +50,7 @@ class SpigotArtifactCacheManagerTests {
         SpigotArtifactCacheManager manager = new SpigotArtifactCacheManager(
                 tempDir,
                 "1.21.8",
+                "b203",
             sha256("buildtools"),
                 downloader,
                 builder
@@ -66,6 +68,7 @@ class SpigotArtifactCacheManagerTests {
         SpigotArtifactCacheManager manager = new SpigotArtifactCacheManager(
                 tempDir,
                 "1.21.8",
+                "b203",
             sha256("buildtools"),
                 downloader,
                 builder
@@ -76,13 +79,13 @@ class SpigotArtifactCacheManagerTests {
         assertEquals(1, builder.buildCalls);
         assertNotNull(builder.lastWorkspace);
         assertFalse(Files.exists(builder.lastWorkspace));
-        assertEquals(tempDir.resolve("servers/spigot/1.21.8/spigot.jar"), spigotJar);
+        assertEquals(tempDir.resolve("servers/spigot/1.21.8/buildtools-b203/spigot.jar"), spigotJar);
         assertTrue(Files.exists(spigotJar));
     }
 
     @Test
     void ensureSpigotJarSkipsBuildWhenCached() throws IOException {
-        Path cachedSpigotJar = tempDir.resolve("servers/spigot/1.21.8/spigot.jar");
+        Path cachedSpigotJar = tempDir.resolve("servers/spigot/1.21.8/buildtools-b203/spigot.jar");
         Files.createDirectories(cachedSpigotJar.getParent());
         Files.writeString(cachedSpigotJar, "cached-spigot");
 
@@ -91,6 +94,7 @@ class SpigotArtifactCacheManagerTests {
         SpigotArtifactCacheManager manager = new SpigotArtifactCacheManager(
                 tempDir,
                 "1.21.8",
+                "b203",
             sha256("buildtools"),
                 downloader,
                 builder
@@ -113,6 +117,7 @@ class SpigotArtifactCacheManagerTests {
         SpigotArtifactCacheManager manager = new SpigotArtifactCacheManager(
                 tempDir,
                 "1.21.8",
+                "b203",
                 sha256("buildtools"),
                 downloader,
                 builder

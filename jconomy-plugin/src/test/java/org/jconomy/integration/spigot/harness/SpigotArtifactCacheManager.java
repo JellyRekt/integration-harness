@@ -3,6 +3,7 @@ package org.jconomy.integration.spigot.harness;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.Comparator;
 import java.util.Objects;
 
@@ -10,6 +11,7 @@ class SpigotArtifactCacheManager {
 
     private final Path cacheRoot;
     private final String spigotVersion;
+    private final String buildToolsVersion;
     private final String buildToolsSha256;
     private final BuildToolsDownloader buildToolsDownloader;
     private final SpigotJarBuilder spigotJarBuilder;
@@ -17,12 +19,14 @@ class SpigotArtifactCacheManager {
     SpigotArtifactCacheManager(
             Path cacheRoot,
             String spigotVersion,
+            String buildToolsVersion,
             String buildToolsSha256,
             BuildToolsDownloader buildToolsDownloader,
             SpigotJarBuilder spigotJarBuilder
     ) {
         this.cacheRoot = Objects.requireNonNull(cacheRoot, "cacheRoot");
         this.spigotVersion = Objects.requireNonNull(spigotVersion, "spigotVersion");
+        this.buildToolsVersion = Objects.requireNonNull(buildToolsVersion, "buildToolsVersion");
         this.buildToolsSha256 = Objects.requireNonNull(buildToolsSha256, "buildToolsSha256");
         this.buildToolsDownloader = Objects.requireNonNull(buildToolsDownloader, "buildToolsDownloader");
         this.spigotJarBuilder = Objects.requireNonNull(spigotJarBuilder, "spigotJarBuilder");
@@ -47,6 +51,7 @@ class SpigotArtifactCacheManager {
         return new SpigotArtifactCacheManager(
             cacheRoot,
             spigot.version(),
+            buildTools.version(),
             buildTools.sha256(),
             new ManifestBuildToolsDownloader(manifest, artifactFetcher),
             spigotJarBuilder
@@ -55,7 +60,10 @@ class SpigotArtifactCacheManager {
 
     Path ensureSpigotJar() {
         Path buildToolsJar = cacheRoot.resolve("buildtools/BuildTools.jar");
-        Path cachedSpigotJar = cacheRoot.resolve("servers/spigot").resolve(spigotVersion).resolve("spigot.jar");
+        Path cachedSpigotJar = cacheRoot.resolve("servers/spigot")
+                .resolve(spigotVersion)
+                .resolve("buildtools-" + buildToolsVersion)
+                .resolve("spigot.jar");
 
         if (isBuildToolsDownloadRequired(buildToolsJar)) {
             createDirectories(buildToolsJar.getParent());
@@ -74,7 +82,9 @@ class SpigotArtifactCacheManager {
         try {
             Path builtSpigotJar = spigotJarBuilder.buildSpigotJar(buildToolsJar, spigotVersion, workspace);
             assertExists(builtSpigotJar, "BuildTools did not produce a Spigot jar.");
-            Files.copy(builtSpigotJar, cachedSpigotJar);
+            Path partialSpigotJar = Files.createTempFile(cachedSpigotJar.getParent(), "spigot-", ".partial");
+            Files.copy(builtSpigotJar, partialSpigotJar, StandardCopyOption.REPLACE_EXISTING);
+            Files.move(partialSpigotJar, cachedSpigotJar, StandardCopyOption.ATOMIC_MOVE);
             return cachedSpigotJar;
         } catch (IOException exception) {
             throw new IllegalStateException("Failed to cache Spigot jar.", exception);

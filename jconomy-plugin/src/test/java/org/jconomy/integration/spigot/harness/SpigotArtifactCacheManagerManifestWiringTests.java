@@ -25,7 +25,7 @@ class SpigotArtifactCacheManagerManifestWiringTests {
 
         ArtifactLockManifest manifest = new ArtifactLockManifest(
                 new ArtifactLockManifest.BuildToolsArtifact(
-                        "latest",
+                        "b203",
                         "https://hub.spigotmc.org/jenkins/job/BuildTools/lastSuccessfulBuild/artifact/target/BuildTools.jar",
                         sha256("buildtools")
                 ),
@@ -47,7 +47,7 @@ class SpigotArtifactCacheManagerManifestWiringTests {
                 fetcher.lastUrl
         );
         assertTrue(Files.exists(spigotJar));
-        assertEquals(tempDir.resolve("servers/spigot/1.21.8/spigot.jar"), spigotJar);
+        assertEquals(tempDir.resolve("servers/spigot/1.21.8/buildtools-b203/spigot.jar"), spigotJar);
     }
 
     private static String sha256(String content) {
