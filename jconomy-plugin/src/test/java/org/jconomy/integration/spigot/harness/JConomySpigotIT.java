@@ -29,7 +29,7 @@ class JConomySpigotIT {
             throw new IllegalStateException("artifacts-lock.json must contain a real BuildTools SHA-256 before running integration tests.");
         }
 
-        RuntimeImageManager imageManager = new RuntimeImageManager(new ProcessDockerClient());
+        RuntimeImageManager imageManager = new RuntimeImageManager(new ProcessDockerClient(Path.of("src/test/docker")));
         imageManager.ensureImage(settings.dockerImageName(), false);
 
         SpigotArtifactCacheManager cacheManager = SpigotArtifactCacheManager.fromManifest(
