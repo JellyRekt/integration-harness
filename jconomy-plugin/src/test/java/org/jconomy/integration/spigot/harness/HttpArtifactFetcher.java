@@ -13,7 +13,7 @@ class HttpArtifactFetcher implements ArtifactFetcher {
     private final HttpClient httpClient;
 
     HttpArtifactFetcher() {
-        this(HttpClient.newHttpClient());
+        this(HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).build());
     }
 
     HttpArtifactFetcher(HttpClient httpClient) {

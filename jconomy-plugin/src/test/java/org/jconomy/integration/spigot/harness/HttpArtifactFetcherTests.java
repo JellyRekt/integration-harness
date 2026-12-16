@@ -41,6 +41,33 @@ class HttpArtifactFetcherTests {
     }
 
     @Test
+    void downloadFollowsARedirectToTheArtifact() throws Exception {
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/latest.jar", exchange -> {
+            exchange.getResponseHeaders().add("Location", "/artifact.jar");
+            exchange.sendResponseHeaders(302, -1);
+            exchange.close();
+        });
+        server.createContext("/artifact.jar", exchange -> {
+            byte[] body = "artifact-content".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(200, body.length);
+            exchange.getResponseBody().write(body);
+            exchange.close();
+        });
+        server.start();
+
+        try {
+            Path destination = tempDir.resolve("artifact.jar");
+
+            new HttpArtifactFetcher().download("http://127.0.0.1:" + server.getAddress().getPort() + "/latest.jar", destination);
+
+            assertEquals("artifact-content", Files.readString(destination));
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
     void downloadFailsForNonSuccessStatusCode() throws IOException {
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/missing.jar", exchange -> {
