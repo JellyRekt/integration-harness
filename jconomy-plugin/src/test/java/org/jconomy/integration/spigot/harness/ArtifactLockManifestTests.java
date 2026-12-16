@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -23,8 +24,13 @@ class ArtifactLockManifestTests {
         assertEquals("6b3bf3238be93f5fbb34312cf3451e749247689aa1936d705c4531b5533e5a5f", manifest.buildTools().sha256());
         assertEquals("1.21.8", manifest.spigot().version());
         assertEquals("1.21.8", manifest.spigot().buildToolsRevision());
-        assertEquals(1, manifest.plugins().size());
-        assertEquals("EssentialsX", manifest.plugins().getFirst().name());
+        assertEquals(
+                List.of(new ArtifactLockManifest.PluginArtifact(
+                        "VaultUnlocked",
+                        "2.21.0",
+                        "https://github.com/TheNewEconomy/VaultUnlocked/releases/download/2.21.0/VaultUnlocked-2.21.0.jar",
+                        "4e9fcae67e4fc8253d8025fe82a31ae847b27fff680dcbb29c5af1f7ec9410d3")),
+                manifest.plugins());
     }
 
     @Test

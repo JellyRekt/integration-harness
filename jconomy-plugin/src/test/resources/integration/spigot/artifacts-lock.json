@@ -10,10 +10,10 @@
   },
   "plugins": [
     {
-      "name": "EssentialsX",
+      "name": "VaultUnlocked",
       "version": "2.21.0",
-      "url": "https://example.invalid/EssentialsX-2.21.0.jar",
-      "sha256": "REPLACE_WITH_REAL_SHA256"
+      "url": "https://github.com/TheNewEconomy/VaultUnlocked/releases/download/2.21.0/VaultUnlocked-2.21.0.jar",
+      "sha256": "4e9fcae67e4fc8253d8025fe82a31ae847b27fff680dcbb29c5af1f7ec9410d3"
     }
   ]
 }
