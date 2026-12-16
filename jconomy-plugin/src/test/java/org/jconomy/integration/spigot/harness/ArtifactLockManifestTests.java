@@ -53,4 +53,21 @@ class ArtifactLockManifestTests {
 
         Sha256Verifier.verify(file, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
     }
+
+    @Test
+    void pluginReturnsThePinnedPluginWithThatName() {
+        var vault = new ArtifactLockManifest.PluginArtifact("VaultUnlocked", "2.21.0", "https://example.test/Vault.jar", "abc");
+        var manifest = new ArtifactLockManifest(null, null, List.of(vault));
+
+        assertEquals(vault, manifest.plugin("VaultUnlocked"));
+    }
+
+    @Test
+    void pluginFailsForAPluginThatIsNotPinned() {
+        var manifest = new ArtifactLockManifest(null, null, List.of());
+
+        IllegalStateException error = assertThrows(IllegalStateException.class, () -> manifest.plugin("EssentialsX"));
+
+        assertEquals("Plugin is not pinned in the artifact lock: EssentialsX", error.getMessage());
+    }
 }

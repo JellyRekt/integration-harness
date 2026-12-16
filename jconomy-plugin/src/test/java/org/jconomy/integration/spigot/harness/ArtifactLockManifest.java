@@ -8,6 +8,13 @@ record ArtifactLockManifest(
         List<PluginArtifact> plugins
 ) {
 
+    PluginArtifact plugin(String name) {
+        return plugins.stream()
+                .filter(plugin -> plugin.name().equals(name))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("Plugin is not pinned in the artifact lock: " + name));
+    }
+
     record BuildToolsArtifact(
             String version,
             String url,
