@@ -15,11 +15,12 @@ class ArtifactLockManifestTests {
     void loadFromResourceReadsPinnedBuildToolsAndSpigotMetadata() {
         ArtifactLockManifest manifest = ArtifactLockManifestLoader.loadFromResource("integration/spigot/artifacts-lock.json");
 
-        assertEquals("latest", manifest.buildTools().version());
+        assertEquals("b203", manifest.buildTools().version());
         assertEquals(
-                "https://hub.spigotmc.org/jenkins/job/BuildTools/lastSuccessfulBuild/artifact/target/BuildTools.jar",
+                "https://github.com/SpigotMC/BuildTools/releases/download/build/b203/BuildTools.jar",
                 manifest.buildTools().url()
         );
+        assertEquals("6b3bf3238be93f5fbb34312cf3451e749247689aa1936d705c4531b5533e5a5f", manifest.buildTools().sha256());
         assertEquals("1.21.8", manifest.spigot().version());
         assertEquals("1.21.8", manifest.spigot().buildToolsRevision());
         assertEquals(1, manifest.plugins().size());
