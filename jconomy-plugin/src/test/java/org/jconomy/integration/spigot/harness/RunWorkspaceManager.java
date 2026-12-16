@@ -38,7 +38,7 @@ class RunWorkspaceManager {
         copy(request.jconomyPluginJar(), runDirectory.resolve("plugins/JConomy.jar"));
 
         write(runDirectory.resolve("eula.txt"), "eula=true\n");
-        write(runDirectory.resolve("server.properties"), serverProperties(serverPort, rconPort));
+        write(runDirectory.resolve("server.properties"), serverProperties(serverPort));
         write(runDirectory.resolve("usercache.json"), userCacheJson(request.knownPlayers()));
 
         return new RunWorkspace(runDirectory, serverPort, rconPort);
@@ -74,13 +74,13 @@ class RunWorkspaceManager {
         }
     }
 
-    private String serverProperties(int serverPort, int rconPort) {
+    private String serverProperties(int serverPort) {
         return String.join("\n", List.of(
                 "online-mode=false",
                 "",
                 "enable-rcon=true",
                 "rcon.password=test-password",
-                "rcon.port=" + rconPort,
+                "rcon.port=" + RunWorkspace.CONTAINER_RCON_PORT,
                 "",
                 "level-type=flat",
                 "generate-structures=false",

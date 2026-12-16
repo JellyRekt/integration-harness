@@ -53,7 +53,7 @@ class RunWorkspaceManagerTests {
         Files.writeString(cachedSpigotJar, "spigot");
         Files.writeString(pluginJar, "plugin");
 
-        RunWorkspaceManager manager = new RunWorkspaceManager(tempDir.resolve("target/integration-runs"), new FixedPortAllocator(25565, 25575));
+        RunWorkspaceManager manager = new RunWorkspaceManager(tempDir.resolve("target/integration-runs"), new FixedPortAllocator(25565, 25599));
         RunWorkspace workspace = manager.createWorkspace(new RunWorkspaceRequest(
                 "jconomy-spigot-basic",
                 cachedSpigotJar,

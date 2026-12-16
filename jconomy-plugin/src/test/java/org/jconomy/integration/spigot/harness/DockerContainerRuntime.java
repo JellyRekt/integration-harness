@@ -20,7 +20,7 @@ class DockerContainerRuntime implements ContainerRuntime {
                 "--name", containerName,
                 "-v", workspace.runDirectory() + ":/server",
                 "-w", "/server",
-                "-p", "127.0.0.1:" + workspace.rconPort() + ":25575",
+                "-p", "127.0.0.1:" + workspace.rconPort() + ":" + RunWorkspace.CONTAINER_RCON_PORT,
                 imageName,
                 "java", "-jar", "server.jar", "nogui"
         );

@@ -7,4 +7,6 @@ record RunWorkspace(
         int serverPort,
         int rconPort
 ) {
+
+    static final int CONTAINER_RCON_PORT = 25575;
 }
