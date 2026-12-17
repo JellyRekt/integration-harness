@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -39,7 +40,8 @@ class RunWorkspaceManagerTests {
                 cachedSpigotJar,
                 List.of(pluginJar, vaultJar),
                 List.of(),
-                List.of("Alice", "Bob")
+                List.of("Alice", "Bob"),
+                Optional.empty()
         ));
 
         assertFalse(Files.exists(workspace.runDirectory().resolve("stale.txt")));
@@ -63,7 +65,8 @@ class RunWorkspaceManagerTests {
                 cachedSpigotJar,
                 List.of(pluginJar),
                 List.of(),
-                List.of("Alice", "Bob")
+                List.of("Alice", "Bob"),
+                Optional.empty()
         ));
 
         assertEquals("eula=true\n", Files.readString(workspace.runDirectory().resolve("eula.txt")));
@@ -92,7 +95,8 @@ class RunWorkspaceManagerTests {
                 cachedSpigotJar,
                 List.of(),
                 List.of(),
-                List.of("Alice", "Bob")
+                List.of("Alice", "Bob"),
+                Optional.empty()
         ));
 
         Path playerData = workspace.runDirectory().resolve("world/playerdata");
@@ -117,7 +121,8 @@ class RunWorkspaceManagerTests {
                 cachedSpigotJar,
                 List.of(),
                 List.of(extensionJar),
-                List.of()
+                List.of(),
+                Optional.empty()
         ));
 
         assertEquals("extension",
@@ -135,9 +140,33 @@ class RunWorkspaceManagerTests {
                 cachedSpigotJar,
                 List.of(),
                 List.of(),
-                List.of()
+                List.of(),
+                Optional.empty()
         ));
 
         assertFalse(Files.exists(workspace.runDirectory().resolve("plugins/JConomy/extensions")));
+    }
+
+    @Test
+    void createWorkspaceSeedsJConomysConfig() throws IOException {
+        Path cachedSpigotJar = Files.createDirectories(tempDir.resolve("cache")).resolve("spigot.jar");
+        Files.writeString(cachedSpigotJar, "spigot");
+        String yaml = """
+                storage:
+                  mysql:
+                    host: db
+                """;
+
+        RunWorkspaceManager manager = new RunWorkspaceManager(tempDir.resolve("target/integration-runs"));
+        RunWorkspace workspace = manager.createWorkspace(new RunWorkspaceRequest(
+                "jconomy-spigot-basic",
+                cachedSpigotJar,
+                List.of(),
+                List.of(),
+                List.of(),
+                Optional.of(yaml)
+        ));
+
+        assertEquals(yaml, Files.readString(workspace.runDirectory().resolve("plugins/JConomy/config.yml")));
     }
 }

@@ -48,6 +48,8 @@ class RunWorkspaceManager {
         for (String player : request.knownPlayers()) {
             write(runDirectory.resolve("world/playerdata").resolve(offlineUuid(player) + ".dat"), playerDataEncoder.encode(player));
         }
+        request.jconomyConfig().ifPresent(yaml ->
+                write(runDirectory.resolve(RunWorkspace.JCONOMY_DATA_FOLDER).resolve("config.yml"), yaml));
 
         return new RunWorkspace(runDirectory);
     }

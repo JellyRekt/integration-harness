@@ -5,6 +5,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * A Spigot server running JConomy in Docker, for integration tests of JConomy and its extensions.
@@ -171,7 +172,8 @@ public final class JConomyTestServer {
                     spigotJar,
                     List.of(vaultJar, jconomyJar),
                     List.of(),
-                    knownPlayers
+                    knownPlayers,
+                    Optional.empty()
             ));
 
             SpigotServerLifecycleManager lifecycle = new SpigotServerLifecycleManager(

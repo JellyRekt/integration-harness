@@ -2,12 +2,14 @@ package org.jconomy.extension.testing;
 
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 
 record RunWorkspaceRequest(
         String testId,
         Path cachedSpigotJar,
         List<Path> pluginJars,
         List<Path> extensionJars,
-        List<String> knownPlayers
+        List<String> knownPlayers,
+        Optional<String> jconomyConfig
 ) {
 }
