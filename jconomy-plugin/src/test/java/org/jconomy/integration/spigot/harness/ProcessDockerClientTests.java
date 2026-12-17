@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class ProcessDockerClientTests {
 
-    private static final Path BUILD_CONTEXT = Path.of("src/test/docker");
+    private static final Path BUILD_CONTEXT = Path.of("runtime-build-context");
 
     @Test
     void buildImageBuildsFromTheRuntimeImageDirectory() {

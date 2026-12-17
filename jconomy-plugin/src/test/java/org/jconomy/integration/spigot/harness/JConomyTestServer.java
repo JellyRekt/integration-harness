@@ -80,7 +80,8 @@ public final class JConomyTestServer {
             DockerPreflight.verifyDockerAvailable(processRunner);
 
             ArtifactLockManifest manifest = loadManifest();
-            new RuntimeImageManager(new ProcessDockerClient(Path.of("src/test/docker")))
+            Path buildContext = new RuntimeImageBuildContext(settings.cacheRoot().resolve("docker/runtime")).prepare();
+            new RuntimeImageManager(new ProcessDockerClient(buildContext))
                     .ensureImage(settings.dockerImageName(), false);
 
             Path spigotJar = SpigotArtifactCacheManager.fromManifest(
