@@ -84,7 +84,7 @@ class RunWorkspaceManager {
                 "online-mode=false",
                 "",
                 "enable-rcon=true",
-                "rcon.password=test-password",
+                "rcon.password=" + RunWorkspace.RCON_PASSWORD,
                 "rcon.port=" + RunWorkspace.CONTAINER_RCON_PORT,
                 "",
                 "level-type=flat",
