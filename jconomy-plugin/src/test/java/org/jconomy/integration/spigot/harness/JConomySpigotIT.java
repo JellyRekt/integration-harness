@@ -55,17 +55,15 @@ class JConomySpigotIT {
                 List.of("Alice", "Bob")
         ));
 
-        RconCommandExecutor rcon = new RconCommandExecutor("127.0.0.1", workspace.rconPort(), "test-password", Duration.ofSeconds(5));
         SpigotServerLifecycleManager lifecycle = new SpigotServerLifecycleManager(
-            new DockerContainerRuntime(processRunner),
-                rcon,
                 settings.dockerImageName(),
+                "test-password",
                 Duration.ofMinutes(2),
-                Duration.ofSeconds(30),
-                Duration.ofMillis(250)
+                Duration.ofSeconds(30)
         );
 
         RunningSpigotServer server = lifecycle.start(workspace);
+        CommandExecutor rcon = server.commands();
         try {
             assertOutputContains(rcon, "jconomy account create Alice", "Created account for Alice");
             assertOutputContains(rcon, "jconomy account create Bob", "Created account for Bob");

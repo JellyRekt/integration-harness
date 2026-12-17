@@ -1,7 +1,9 @@
 package org.jconomy.integration.spigot.harness;
 
+import org.testcontainers.containers.GenericContainer;
+
 record RunningSpigotServer(
-        String containerName,
-        RunWorkspace workspace
+        GenericContainer<?> container,
+        CommandExecutor commands
 ) {
 }
