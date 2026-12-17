@@ -33,7 +33,7 @@ class RunWorkspaceManagerTests {
         Files.writeString(pluginJar, "plugin");
         Path vaultJar = Files.writeString(tempDir.resolve("build/VaultUnlocked-2.21.0.jar"), "vault");
 
-        RunWorkspaceManager manager = new RunWorkspaceManager(runRoot, new FixedPortAllocator(25565, 25575));
+        RunWorkspaceManager manager = new RunWorkspaceManager(runRoot);
         RunWorkspace workspace = manager.createWorkspace(new RunWorkspaceRequest(
                 "jconomy-spigot-basic",
                 cachedSpigotJar,
@@ -56,7 +56,7 @@ class RunWorkspaceManagerTests {
         Files.writeString(cachedSpigotJar, "spigot");
         Files.writeString(pluginJar, "plugin");
 
-        RunWorkspaceManager manager = new RunWorkspaceManager(tempDir.resolve("target/integration-runs"), new FixedPortAllocator(25565, 25599));
+        RunWorkspaceManager manager = new RunWorkspaceManager(tempDir.resolve("target/integration-runs"));
         RunWorkspace workspace = manager.createWorkspace(new RunWorkspaceRequest(
                 "jconomy-spigot-basic",
                 cachedSpigotJar,
@@ -69,7 +69,6 @@ class RunWorkspaceManagerTests {
         String serverProperties = Files.readString(workspace.runDirectory().resolve("server.properties"));
         assertTrue(serverProperties.contains("online-mode=false"));
         assertTrue(serverProperties.contains("rcon.port=25575"));
-        assertTrue(serverProperties.contains("server-port=25565"));
 
         String userCache = Files.readString(workspace.runDirectory().resolve("usercache.json"));
         assertTrue(userCache.contains("\"name\": \"Alice\""));
@@ -85,7 +84,7 @@ class RunWorkspaceManagerTests {
         Files.createDirectories(cachedSpigotJar.getParent());
         Files.writeString(cachedSpigotJar, "spigot");
 
-        RunWorkspaceManager manager = new RunWorkspaceManager(tempDir.resolve("target/integration-runs"), new FixedPortAllocator(25565, 25599));
+        RunWorkspaceManager manager = new RunWorkspaceManager(tempDir.resolve("target/integration-runs"));
         RunWorkspace workspace = manager.createWorkspace(new RunWorkspaceRequest(
                 "jconomy-spigot-basic",
                 cachedSpigotJar,
@@ -100,53 +99,5 @@ class RunWorkspaceManagerTests {
         try (var files = Files.list(playerData)) {
             assertEquals(2, files.count());
         }
-    }
-
-    @Test
-    void createWorkspaceExposesAllocatedPorts() throws IOException {
-        Path cachedSpigotJar = tempDir.resolve("cache/spigot.jar");
-        Path pluginJar = tempDir.resolve("build/JConomy.jar");
-        Files.createDirectories(cachedSpigotJar.getParent());
-        Files.createDirectories(pluginJar.getParent());
-        Files.writeString(cachedSpigotJar, "spigot");
-        Files.writeString(pluginJar, "plugin");
-
-        RunWorkspaceManager manager = new RunWorkspaceManager(tempDir.resolve("target/integration-runs"), new FixedPortAllocator(24444, 25599));
-        RunWorkspace workspace = manager.createWorkspace(new RunWorkspaceRequest(
-                "jconomy-spigot-ports",
-                cachedSpigotJar,
-                List.of(pluginJar),
-                List.of("Alice")
-        ));
-
-        assertEquals(24444, workspace.serverPort());
-        assertEquals(25599, workspace.rconPort());
-    }
-
-    private static final class FixedPortAllocator implements PortAllocator {
-
-        private final int serverPort;
-        private final int rconPort;
-
-        private FixedPortAllocator(int serverPort, int rconPort) {
-            this.serverPort = serverPort;
-            this.rconPort = rconPort;
-        }
-
-        @Override
-        public int nextPort() {
-            if (serverPort == rconPort) {
-                return serverPort;
-            }
-
-            if (invocations == 0) {
-                invocations++;
-                return serverPort;
-            }
-
-            return rconPort;
-        }
-
-        private int invocations;
     }
 }

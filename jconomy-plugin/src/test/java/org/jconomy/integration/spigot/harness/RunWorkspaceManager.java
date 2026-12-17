@@ -15,12 +15,10 @@ class RunWorkspaceManager {
     private static final String USER_CACHE_EXPIRY = "2036-01-01 00:00:00 +0000";
 
     private final Path runRoot;
-    private final PortAllocator portAllocator;
     private final PlayerDataEncoder playerDataEncoder = new PlayerDataEncoder();
 
-    RunWorkspaceManager(Path runRoot, PortAllocator portAllocator) {
+    RunWorkspaceManager(Path runRoot) {
         this.runRoot = Objects.requireNonNull(runRoot, "runRoot");
-        this.portAllocator = Objects.requireNonNull(portAllocator, "portAllocator");
     }
 
     RunWorkspace createWorkspace(RunWorkspaceRequest request) {
@@ -28,9 +26,6 @@ class RunWorkspaceManager {
 
         Path runDirectory = runRoot.resolve(request.testId());
         recreateDirectory(runDirectory);
-
-        int serverPort = portAllocator.nextPort();
-        int rconPort = portAllocator.nextPort();
 
         createDirectories(runDirectory.resolve("plugins"));
         createDirectories(runDirectory.resolve("logs"));
@@ -41,13 +36,13 @@ class RunWorkspaceManager {
         }
 
         write(runDirectory.resolve("eula.txt"), "eula=true\n");
-        write(runDirectory.resolve("server.properties"), serverProperties(serverPort));
+        write(runDirectory.resolve("server.properties"), serverProperties());
         write(runDirectory.resolve("usercache.json"), userCacheJson(request.knownPlayers()));
         for (String player : request.knownPlayers()) {
             write(runDirectory.resolve("world/playerdata").resolve(offlineUuid(player) + ".dat"), playerDataEncoder.encode(player));
         }
 
-        return new RunWorkspace(runDirectory, serverPort, rconPort);
+        return new RunWorkspace(runDirectory);
     }
 
     private void recreateDirectory(Path directory) {
@@ -84,7 +79,7 @@ class RunWorkspaceManager {
         }
     }
 
-    private String serverProperties(int serverPort) {
+    private String serverProperties() {
         return String.join("\n", List.of(
                 "online-mode=false",
                 "",
@@ -99,8 +94,6 @@ class RunWorkspaceManager {
                 "spawn-monsters=false",
                 "view-distance=2",
                 "simulation-distance=2",
-                "",
-                "server-port=" + serverPort,
                 ""
         ));
     }

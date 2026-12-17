@@ -47,7 +47,7 @@ class JConomySpigotIT {
                 .ensure(List.of(manifest.plugin("VaultUnlocked")))
                 .getFirst();
 
-        RunWorkspaceManager workspaceManager = new RunWorkspaceManager(settings.runRoot(), new SystemPortAllocator());
+        RunWorkspaceManager workspaceManager = new RunWorkspaceManager(settings.runRoot());
         RunWorkspace workspace = workspaceManager.createWorkspace(new RunWorkspaceRequest(
                 "jconomy-spigot-basic",
                 spigotJar,
