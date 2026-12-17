@@ -16,7 +16,7 @@ class JConomySpigotIT {
     @Test
     void runsBasicJConomyFlowAgainstSpigotServer() {
         JConomyTestServer server = JConomyTestServer.builder("jconomy-spigot-basic")
-                .jconomyJar(Path.of("target", "JConomy-1.0-SNAPSHOT.jar"))
+                .jconomyJar(Path.of(System.getProperty("jconomy.plugin.jar")))
                 .knownPlayers("Alice", "Bob")
                 .start();
         try {

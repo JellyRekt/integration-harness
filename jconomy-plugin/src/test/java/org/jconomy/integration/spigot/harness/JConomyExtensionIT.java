@@ -19,7 +19,7 @@ class JConomyExtensionIT {
                 Path.of("target", "test-extensions", "config-echo.jar"), ConfigEchoExtension.class);
 
         JConomyTestServer server = JConomyTestServer.builder("jconomy-extension-config")
-                .jconomyJar(Path.of("target", "JConomy-1.0-SNAPSHOT.jar"))
+                .jconomyJar(Path.of(System.getProperty("jconomy.plugin.jar")))
                 .extensionJars(extensionJar)
                 .jconomyConfig("""
                         test-extension:
