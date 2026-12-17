@@ -6,6 +6,28 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
 
+/**
+ * A Spigot server running JConomy in Docker, for integration tests of JConomy and its extensions.
+ *
+ * <p>Each server gets a fresh workspace under the run root ({@code -Djconomy.integration.runRoot},
+ * default {@code target/integration-runs}). The Spigot jar and pinned plugins are cached under the cache root
+ * ({@code -Djellyrekt.test.cache}, {@code JELLYREKT_TEST_CACHE}, default {@code ~/.jellyrekt/test-cache}).
+ * Docker must be running.
+ *
+ * <pre>{@code
+ * JConomyTestServer server = JConomyTestServer.builder("my-test")
+ *         .jconomyJar(jconomyJar)
+ *         .knownPlayers("Alice")
+ *         .start();
+ * try {
+ *     server.execute("jconomy account create Alice");
+ * } finally {
+ *     server.stop();
+ * }
+ * // assert on files under server.pluginDataFolder()
+ * server.deleteWorkspace();
+ * }</pre>
+ */
 public final class JConomyTestServer {
 
     private static final String LOCK_RESOURCE = "integration/spigot/artifacts-lock.json";
@@ -25,10 +47,23 @@ public final class JConomyTestServer {
         this.keepRuns = keepRuns;
     }
 
+    /**
+     * Starts describing a server.
+     *
+     * @param testId names the server's workspace directory; an existing workspace with this name is replaced
+     * @return a builder for the server
+     */
     public static Builder builder(String testId) {
         return new Builder(testId);
     }
 
+    /**
+     * Runs a console command on the server over RCON.
+     *
+     * @param command the command, without a leading slash
+     * @return the command's output
+     * @throws IllegalStateException if the command could not be delivered
+     */
     public String execute(String command) {
         CommandResult result = server.commands().execute(command);
         if (!result.delivered()) {
@@ -37,18 +72,34 @@ public final class JConomyTestServer {
         return result.output();
     }
 
+    /**
+     * Returns JConomy's data folder in the server's workspace, {@code plugins/JConomy}.
+     * Read files in it after {@link #stop()}, so that JConomy has written everything.
+     *
+     * @return the data folder
+     */
     public Path pluginDataFolder() {
         return workspace.runDirectory().resolve("plugins/JConomy");
     }
 
+    /**
+     * Stops the server gracefully and removes its container. The workspace stays until {@link #deleteWorkspace()}.
+     */
     public void stop() {
         lifecycle.stop(server);
     }
 
+    /**
+     * Deletes the server's workspace, unless {@code -Djconomy.integration.keepRuns=true} is set.
+     * Call it only after the test's assertions passed, so that a failed run's workspace is kept for inspection.
+     */
     public void deleteWorkspace() {
         RunWorkspaceCleanup.cleanup(workspace.runDirectory(), keepRuns, true);
     }
 
+    /**
+     * Describes a {@link JConomyTestServer} to start.
+     */
     public static final class Builder {
 
         private final String testId;
@@ -59,16 +110,37 @@ public final class JConomyTestServer {
             this.testId = Objects.requireNonNull(testId, "testId");
         }
 
+        /**
+         * Sets the JConomy plugin jar to install. Required.
+         *
+         * @param jconomyJar path to the JConomy jar
+         * @return this builder
+         */
         public Builder jconomyJar(Path jconomyJar) {
             this.jconomyJar = Objects.requireNonNull(jconomyJar, "jconomyJar");
             return this;
         }
 
+        /**
+         * Sets the players the server knows as having joined before, so that commands can resolve them by name.
+         *
+         * @param knownPlayers player names
+         * @return this builder
+         */
         public Builder knownPlayers(String... knownPlayers) {
             this.knownPlayers = List.of(knownPlayers);
             return this;
         }
 
+        /**
+         * Prepares the workspace, starts the server with VaultUnlocked and JConomy installed, and waits until
+         * it accepts commands. The first start for a Spigot version builds Spigot with BuildTools, which can take
+         * many minutes.
+         *
+         * @return the running server
+         * @throws IllegalStateException if the JConomy jar is missing, Docker is unavailable, or the server
+         *                               does not start
+         */
         public JConomyTestServer start() {
             Objects.requireNonNull(jconomyJar, "jconomyJar");
             if (!Files.exists(jconomyJar)) {
