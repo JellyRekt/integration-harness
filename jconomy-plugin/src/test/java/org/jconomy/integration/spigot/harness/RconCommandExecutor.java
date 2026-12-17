@@ -1,10 +1,13 @@
 package org.jconomy.integration.spigot.harness;
 
+import javax.net.SocketFactory;
 import java.io.DataInputStream;
-import java.io.DataOutputStream;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.net.Socket;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Objects;
@@ -18,21 +21,27 @@ class RconCommandExecutor implements CommandExecutor {
     private final int port;
     private final String password;
     private final Duration timeout;
+    private final SocketFactory socketFactory;
 
     RconCommandExecutor(String host, int port, String password, Duration timeout) {
+        this(host, port, password, timeout, SocketFactory.getDefault());
+    }
+
+    RconCommandExecutor(String host, int port, String password, Duration timeout, SocketFactory socketFactory) {
         this.host = Objects.requireNonNull(host, "host");
         this.port = port;
         this.password = Objects.requireNonNull(password, "password");
         this.timeout = Objects.requireNonNull(timeout, "timeout");
+        this.socketFactory = Objects.requireNonNull(socketFactory, "socketFactory");
     }
 
     @Override
     public CommandResult execute(String command) {
-        try (Socket socket = new Socket()) {
+        try (Socket socket = socketFactory.createSocket()) {
             socket.connect(new InetSocketAddress(host, port), (int) timeout.toMillis());
             socket.setSoTimeout((int) timeout.toMillis());
 
-            DataOutputStream output = new DataOutputStream(socket.getOutputStream());
+            OutputStream output = socket.getOutputStream();
             DataInputStream input = new DataInputStream(socket.getInputStream());
 
             writePacket(output, 1, AUTH_TYPE, password);
@@ -50,16 +59,22 @@ class RconCommandExecutor implements CommandExecutor {
         }
     }
 
-    private void writePacket(DataOutputStream output, int requestId, int type, String payload) throws IOException {
+    // Vanilla's RCON server reads each packet with a single read and drops the
+    // connection on a partial one, so a packet must leave in one write.
+    private void writePacket(OutputStream output, int requestId, int type, String payload) throws IOException {
         byte[] payloadBytes = payload.getBytes(StandardCharsets.UTF_8);
         int length = 4 + 4 + payloadBytes.length + 2;
 
-        output.writeInt(Integer.reverseBytes(length));
-        output.writeInt(Integer.reverseBytes(requestId));
-        output.writeInt(Integer.reverseBytes(type));
-        output.write(payloadBytes);
-        output.writeByte(0);
-        output.writeByte(0);
+        byte[] packet = ByteBuffer.allocate(4 + length)
+                .order(ByteOrder.LITTLE_ENDIAN)
+                .putInt(length)
+                .putInt(requestId)
+                .putInt(type)
+                .put(payloadBytes)
+                .put((byte) 0)
+                .put((byte) 0)
+                .array();
+        output.write(packet);
         output.flush();
     }
 
