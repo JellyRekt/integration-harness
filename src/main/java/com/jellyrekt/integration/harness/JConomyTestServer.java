@@ -106,6 +106,8 @@ public final class JConomyTestServer {
         private final String testId;
         private Path jconomyJar;
         private List<String> knownPlayers = List.of();
+        private List<Path> extensionJars = List.of();
+        private Optional<String> jconomyConfig = Optional.empty();
 
         private Builder(String testId) {
             this.testId = Objects.requireNonNull(testId, "testId");
@@ -134,18 +136,47 @@ public final class JConomyTestServer {
         }
 
         /**
+         * Sets the JConomy extension jars to install into {@code plugins/JConomy/extensions/}, where JConomy
+         * loads them at startup.
+         *
+         * @param extensionJars paths to the extension jars
+         * @return this builder
+         */
+        public Builder extensionJars(Path... extensionJars) {
+            this.extensionJars = List.of(extensionJars);
+            return this;
+        }
+
+        /**
+         * Sets the content of JConomy's {@code config.yml} before the server starts, for example an extension's
+         * settings. Keys left out keep JConomy's defaults. Without this, JConomy writes its default config.
+         *
+         * @param yaml the YAML to write to {@code plugins/JConomy/config.yml}
+         * @return this builder
+         */
+        public Builder jconomyConfig(String yaml) {
+            this.jconomyConfig = Optional.of(yaml);
+            return this;
+        }
+
+        /**
          * Prepares the workspace, starts the server with VaultUnlocked and JConomy installed, and waits until
          * it accepts commands. The first start for a Spigot version builds Spigot with BuildTools, which can take
          * many minutes.
          *
          * @return the running server
-         * @throws IllegalStateException if the JConomy jar is missing, Docker is unavailable, or the server
-         *                               does not start
+         * @throws IllegalStateException if the JConomy jar or an extension jar is missing, Docker is unavailable,
+         *                               or the server does not start
          */
         public JConomyTestServer start() {
             Objects.requireNonNull(jconomyJar, "jconomyJar");
             if (!Files.exists(jconomyJar)) {
                 throw new IllegalStateException("JConomy jar not found: " + jconomyJar);
+            }
+            for (Path extensionJar : extensionJars) {
+                if (!Files.exists(extensionJar)) {
+                    throw new IllegalStateException("Extension jar not found: " + extensionJar);
+                }
             }
 
             SpigotIntegrationSettings settings = SpigotIntegrationSettings.fromSystem();
@@ -171,9 +202,9 @@ public final class JConomyTestServer {
                     testId,
                     spigotJar,
                     List.of(vaultJar, jconomyJar),
-                    List.of(),
+                    extensionJars,
                     knownPlayers,
-                    Optional.empty()
+                    jconomyConfig
             ));
 
             SpigotServerLifecycleManager lifecycle = new SpigotServerLifecycleManager(
