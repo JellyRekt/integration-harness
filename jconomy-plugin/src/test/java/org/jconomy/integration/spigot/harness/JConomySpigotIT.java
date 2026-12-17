@@ -1,5 +1,6 @@
 package org.jconomy.integration.spigot.harness;
 
+import org.jconomy.extension.testing.JConomyTestServer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
