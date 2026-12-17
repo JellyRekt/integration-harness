@@ -79,7 +79,7 @@ public final class JConomyTestServer {
      * @return the data folder
      */
     public Path pluginDataFolder() {
-        return workspace.runDirectory().resolve("plugins/JConomy");
+        return workspace.runDirectory().resolve(RunWorkspace.JCONOMY_DATA_FOLDER);
     }
 
     /**
@@ -170,6 +170,7 @@ public final class JConomyTestServer {
                     testId,
                     spigotJar,
                     List.of(vaultJar, jconomyJar),
+                    List.of(),
                     knownPlayers
             ));
 

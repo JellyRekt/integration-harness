@@ -34,6 +34,13 @@ class RunWorkspaceManager {
         for (Path pluginJar : request.pluginJars()) {
             copy(pluginJar, runDirectory.resolve("plugins").resolve(pluginJar.getFileName()));
         }
+        if (!request.extensionJars().isEmpty()) {
+            Path extensionsDirectory = runDirectory.resolve(RunWorkspace.JCONOMY_DATA_FOLDER).resolve("extensions");
+            createDirectories(extensionsDirectory);
+            for (Path extensionJar : request.extensionJars()) {
+                copy(extensionJar, extensionsDirectory.resolve(extensionJar.getFileName()));
+            }
+        }
 
         write(runDirectory.resolve("eula.txt"), "eula=true\n");
         write(runDirectory.resolve("server.properties"), serverProperties());

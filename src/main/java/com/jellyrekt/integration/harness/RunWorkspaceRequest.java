@@ -7,6 +7,7 @@ record RunWorkspaceRequest(
         String testId,
         Path cachedSpigotJar,
         List<Path> pluginJars,
+        List<Path> extensionJars,
         List<String> knownPlayers
 ) {
 }

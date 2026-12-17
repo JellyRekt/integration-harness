@@ -38,6 +38,7 @@ class RunWorkspaceManagerTests {
                 "jconomy-spigot-basic",
                 cachedSpigotJar,
                 List.of(pluginJar, vaultJar),
+                List.of(),
                 List.of("Alice", "Bob")
         ));
 
@@ -61,6 +62,7 @@ class RunWorkspaceManagerTests {
                 "jconomy-spigot-basic",
                 cachedSpigotJar,
                 List.of(pluginJar),
+                List.of(),
                 List.of("Alice", "Bob")
         ));
 
@@ -89,6 +91,7 @@ class RunWorkspaceManagerTests {
                 "jconomy-spigot-basic",
                 cachedSpigotJar,
                 List.of(),
+                List.of(),
                 List.of("Alice", "Bob")
         ));
 
@@ -99,5 +102,42 @@ class RunWorkspaceManagerTests {
         try (var files = Files.list(playerData)) {
             assertEquals(2, files.count());
         }
+    }
+
+    @Test
+    void createWorkspaceInstallsExtensionJarsInJConomysExtensionsFolder() throws IOException {
+        Path cachedSpigotJar = Files.createDirectories(tempDir.resolve("cache")).resolve("spigot.jar");
+        Files.writeString(cachedSpigotJar, "spigot");
+        Path extensionJar = Files.createDirectories(tempDir.resolve("build")).resolve("mysql-storage.jar");
+        Files.writeString(extensionJar, "extension");
+
+        RunWorkspaceManager manager = new RunWorkspaceManager(tempDir.resolve("target/integration-runs"));
+        RunWorkspace workspace = manager.createWorkspace(new RunWorkspaceRequest(
+                "jconomy-spigot-basic",
+                cachedSpigotJar,
+                List.of(),
+                List.of(extensionJar),
+                List.of()
+        ));
+
+        assertEquals("extension",
+                Files.readString(workspace.runDirectory().resolve("plugins/JConomy/extensions/mysql-storage.jar")));
+    }
+
+    @Test
+    void createWorkspaceWithoutExtensionJarsCreatesNoExtensionsFolder() throws IOException {
+        Path cachedSpigotJar = Files.createDirectories(tempDir.resolve("cache")).resolve("spigot.jar");
+        Files.writeString(cachedSpigotJar, "spigot");
+
+        RunWorkspaceManager manager = new RunWorkspaceManager(tempDir.resolve("target/integration-runs"));
+        RunWorkspace workspace = manager.createWorkspace(new RunWorkspaceRequest(
+                "jconomy-spigot-basic",
+                cachedSpigotJar,
+                List.of(),
+                List.of(),
+                List.of()
+        ));
+
+        assertFalse(Files.exists(workspace.runDirectory().resolve("plugins/JConomy/extensions")));
     }
 }
