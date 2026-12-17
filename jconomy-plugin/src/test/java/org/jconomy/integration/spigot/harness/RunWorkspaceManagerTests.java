@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -76,6 +77,29 @@ class RunWorkspaceManagerTests {
         assertFalse(userCache.contains("Mallory"));
 
         assertFalse(Files.exists(workspace.runDirectory().resolve("plugins/JConomy/config.yml")));
+    }
+
+    @Test
+    void createWorkspaceGivesEachKnownPlayerSavedPlayerData() throws IOException {
+        Path cachedSpigotJar = tempDir.resolve("cache/spigot.jar");
+        Files.createDirectories(cachedSpigotJar.getParent());
+        Files.writeString(cachedSpigotJar, "spigot");
+
+        RunWorkspaceManager manager = new RunWorkspaceManager(tempDir.resolve("target/integration-runs"), new FixedPortAllocator(25565, 25599));
+        RunWorkspace workspace = manager.createWorkspace(new RunWorkspaceRequest(
+                "jconomy-spigot-basic",
+                cachedSpigotJar,
+                List.of(),
+                List.of("Alice", "Bob")
+        ));
+
+        Path playerData = workspace.runDirectory().resolve("world/playerdata");
+        PlayerDataEncoder encoder = new PlayerDataEncoder();
+        assertArrayEquals(encoder.encode("Alice"), Files.readAllBytes(playerData.resolve("10920508-d5d8-3eed-93d2-92f193afe7d7.dat")));
+        assertArrayEquals(encoder.encode("Bob"), Files.readAllBytes(playerData.resolve("faa5dca3-c3d4-354b-ae1b-dde9e5a14b3b.dat")));
+        try (var files = Files.list(playerData)) {
+            assertEquals(2, files.count());
+        }
     }
 
     @Test

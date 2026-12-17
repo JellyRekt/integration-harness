@@ -16,6 +16,7 @@ class RunWorkspaceManager {
 
     private final Path runRoot;
     private final PortAllocator portAllocator;
+    private final PlayerDataEncoder playerDataEncoder = new PlayerDataEncoder();
 
     RunWorkspaceManager(Path runRoot, PortAllocator portAllocator) {
         this.runRoot = Objects.requireNonNull(runRoot, "runRoot");
@@ -42,6 +43,9 @@ class RunWorkspaceManager {
         write(runDirectory.resolve("eula.txt"), "eula=true\n");
         write(runDirectory.resolve("server.properties"), serverProperties(serverPort));
         write(runDirectory.resolve("usercache.json"), userCacheJson(request.knownPlayers()));
+        for (String player : request.knownPlayers()) {
+            write(runDirectory.resolve("world/playerdata").resolve(offlineUuid(player) + ".dat"), playerDataEncoder.encode(player));
+        }
 
         return new RunWorkspace(runDirectory, serverPort, rconPort);
     }
@@ -68,9 +72,13 @@ class RunWorkspaceManager {
     }
 
     private void write(Path file, String content) {
+        write(file, content.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private void write(Path file, byte[] content) {
         try {
             Files.createDirectories(file.getParent());
-            Files.writeString(file, content, StandardCharsets.UTF_8);
+            Files.write(file, content);
         } catch (IOException exception) {
             throw new IllegalStateException("Failed to write file: " + file, exception);
         }
@@ -103,7 +111,7 @@ class RunWorkspaceManager {
 
         for (int index = 0; index < players.size(); index++) {
             String player = players.get(index);
-            UUID uuid = UUID.nameUUIDFromBytes(("OfflinePlayer:" + player).getBytes(StandardCharsets.UTF_8));
+            UUID uuid = offlineUuid(player);
 
             json.append("  {\n");
             json.append("    \"name\": \"").append(player).append("\",\n");
@@ -119,6 +127,10 @@ class RunWorkspaceManager {
 
         json.append("]\n");
         return json.toString();
+    }
+
+    private UUID offlineUuid(String player) {
+        return UUID.nameUUIDFromBytes(("OfflinePlayer:" + player).getBytes(StandardCharsets.UTF_8));
     }
 
     private void deleteRecursively(Path root) {
