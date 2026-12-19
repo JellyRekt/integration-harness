@@ -6,6 +6,7 @@ import org.testcontainers.utility.DockerImageName;
 
 import java.time.Duration;
 import java.util.Objects;
+import java.util.Optional;
 
 class SpigotServerLifecycleManager {
 
@@ -25,13 +26,14 @@ class SpigotServerLifecycleManager {
         this.shutdownTimeout = Objects.requireNonNull(shutdownTimeout, "shutdownTimeout");
     }
 
-    RunningSpigotServer start(RunWorkspace workspace) {
+    RunningSpigotServer start(RunWorkspace workspace, Optional<String> dockerNetwork) {
         GenericContainer<?> container = new GenericContainer<>(DockerImageName.parse(imageName))
                 .withFileSystemBind(workspace.runDirectory().toAbsolutePath().toString(), SERVER_DIRECTORY, BindMode.READ_WRITE)
                 .withWorkingDirectory(SERVER_DIRECTORY)
                 .withCommand("java", "-jar", "server.jar", "nogui")
                 .withExposedPorts(RunWorkspace.CONTAINER_RCON_PORT)
                 .waitingFor(new RconReadyWaitStrategy(POLL_INTERVAL).withStartupTimeout(startupTimeout));
+        dockerNetwork.ifPresent(container::withNetworkMode);
         container.start();
 
         CommandExecutor commands = new RconCommandExecutor(

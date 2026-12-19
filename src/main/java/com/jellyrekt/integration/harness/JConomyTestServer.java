@@ -108,6 +108,7 @@ public final class JConomyTestServer {
         private List<String> knownPlayers = List.of();
         private List<Path> extensionJars = List.of();
         private Optional<String> jconomyConfig = Optional.empty();
+        private Optional<String> dockerNetwork = Optional.empty();
 
         private Builder(String testId) {
             this.testId = Objects.requireNonNull(testId, "testId");
@@ -156,6 +157,20 @@ public final class JConomyTestServer {
          */
         public Builder jconomyConfig(String yaml) {
             this.jconomyConfig = Optional.of(yaml);
+            return this;
+        }
+
+        /**
+         * Runs the server's container on a Docker network the test created, so that JConomy and its extensions
+         * reach the test's other containers on that network by their network aliases, for example a database.
+         * The server keeps publishing RCON to the host.
+         *
+         * @param dockerNetwork the network's name or id, for example a Testcontainers {@code Network}'s
+         *                      {@code getId()}
+         * @return this builder
+         */
+        public Builder dockerNetwork(String dockerNetwork) {
+            this.dockerNetwork = Optional.of(dockerNetwork);
             return this;
         }
 
@@ -213,7 +228,7 @@ public final class JConomyTestServer {
                     STARTUP_TIMEOUT,
                     SHUTDOWN_TIMEOUT
             );
-            return new JConomyTestServer(lifecycle, lifecycle.start(workspace), workspace, settings.keepRuns());
+            return new JConomyTestServer(lifecycle, lifecycle.start(workspace, dockerNetwork), workspace, settings.keepRuns());
         }
 
         private static ArtifactLockManifest loadManifest() {
