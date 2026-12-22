@@ -34,6 +34,19 @@ class ArtifactLockManifestTests {
     }
 
     @Test
+    void loadFromResourceNamesTheMissingLock() {
+        IllegalStateException error = assertThrows(
+                IllegalStateException.class,
+                () -> ArtifactLockManifestLoader.loadFromResource("integration/spigot/missing-lock.json")
+        );
+
+        assertEquals(
+                "Artifact lock not found on the test classpath: integration/spigot/missing-lock.json"
+                        + " (put it in src/test/resources/integration/spigot/missing-lock.json)",
+                error.getMessage());
+    }
+
+    @Test
     void verifySha256ThrowsWhenChecksumDoesNotMatch() throws Exception {
         Path file = Files.createTempFile("checksum-mismatch", ".txt");
         Files.writeString(file, "abc", StandardCharsets.UTF_8);

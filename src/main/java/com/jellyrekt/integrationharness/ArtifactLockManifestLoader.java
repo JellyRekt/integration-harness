@@ -17,7 +17,8 @@ final class ArtifactLockManifestLoader {
     static ArtifactLockManifest loadFromResource(String resourcePath) {
         InputStream stream = ArtifactLockManifestLoader.class.getClassLoader().getResourceAsStream(resourcePath);
         if (stream == null) {
-            throw new IllegalStateException("Manifest resource not found: " + resourcePath);
+            throw new IllegalStateException("Artifact lock not found on the test classpath: " + resourcePath
+                    + " (put it in src/test/resources/" + resourcePath + ")");
         }
 
         try (stream) {
