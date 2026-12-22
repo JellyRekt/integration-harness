@@ -29,7 +29,7 @@ class DockerBuildToolsSpigotJarBuilderTests {
 
         assertThrows(IllegalStateException.class, () -> builder(1).buildSpigotJar(buildToolsJar, "1.21.8", workspace));
 
-        List<String> command = commands.getFirst();
+        List<String> command = commands.get(0);
         assertTrue(command.contains(buildToolsJar.toAbsolutePath() + ":/opt/buildtools/BuildTools.jar:ro"));
         assertTrue(command.contains(workspace.toAbsolutePath() + ":/out"));
         assertEquals("/build", command.get(command.indexOf("-w") + 1));
@@ -52,7 +52,7 @@ class DockerBuildToolsSpigotJarBuilderTests {
                 IllegalStateException.class,
                 () -> builder.buildSpigotJar(buildToolsJar, "1.21.8", tempDir.resolve("workspace")));
 
-        List<String> run = commands.getFirst();
+        List<String> run = commands.get(0);
         String containerName = run.get(run.indexOf("--name") + 1);
         assertEquals(List.of("docker", "kill", containerName), commands.get(1));
         assertEquals("BuildTools timed out after PT2M.", error.getMessage());

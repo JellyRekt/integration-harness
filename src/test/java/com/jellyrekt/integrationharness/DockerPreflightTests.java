@@ -18,7 +18,7 @@ class DockerPreflightTests {
 
         DockerPreflight.verifyDockerAvailable(runner);
 
-        assertEquals(List.of("docker", "version"), runner.commands.getFirst());
+        assertEquals(List.of("docker", "version"), runner.commands.get(0));
     }
 
     @Test

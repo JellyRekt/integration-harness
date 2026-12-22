@@ -211,7 +211,7 @@ public final class JConomyTestServer {
             ).ensureSpigotJar();
             Path vaultJar = new PluginJarCache(settings.cacheRoot(), new HttpArtifactFetcher())
                     .ensure(List.of(manifest.plugin(VAULT_PLUGIN)))
-                    .getFirst();
+                    .get(0);
 
             RunWorkspace workspace = new RunWorkspaceManager(settings.runRoot()).createWorkspace(new RunWorkspaceRequest(
                     testId,

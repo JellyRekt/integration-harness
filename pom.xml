@@ -4,18 +4,41 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <parent>
-        <groupId>org.jconomy</groupId>
-        <artifactId>jconomy-parent</artifactId>
-        <version>1.0-SNAPSHOT</version>
-    </parent>
-
-    <groupId>org.jconomy</groupId>
-    <artifactId>jconomy-extension-testing</artifactId>
+    <groupId>com.jellyrekt</groupId>
+    <artifactId>integration-harness</artifactId>
     <version>1.0.0-SNAPSHOT</version>
 
-    <name>JConomy Extension Testing</name>
-    <description>Integration testing framework for JConomy extensions: runs JConomy in a Spigot server in Docker</description>
+    <name>Integration Harness</name>
+    <description>Integration tests for Bukkit plugins against real Spigot servers in Docker</description>
+    <url>https://github.com/JellyRekt/integration-harness</url>
+
+    <scm>
+        <url>https://github.com/JellyRekt/integration-harness</url>
+        <connection>scm:git:https://github.com/JellyRekt/integration-harness.git</connection>
+        <developerConnection>scm:git:ssh://git@github.com/JellyRekt/integration-harness.git</developerConnection>
+        <tag>HEAD</tag>
+    </scm>
+
+    <licenses>
+        <license>
+            <name>MIT License</name>
+            <url>https://mit-license.org/</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
+
+    <developers>
+        <developer>
+            <id>JellyRekt</id>
+            <name>JellyRekt</name>
+            <url>https://github.com/merenze</url>
+        </developer>
+    </developers>
+
+    <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <maven.compiler.release>17</maven.compiler.release>
+    </properties>
 
     <dependencies>
         <dependency>
@@ -41,6 +64,16 @@
             <plugin>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.5.4</version>
+            </plugin>
+
+            <plugin>
+                <groupId>org.sonatype.central</groupId>
+                <artifactId>central-publishing-maven-plugin</artifactId>
+                <version>0.9.0</version>
+                <extensions>true</extensions>
+                <configuration>
+                    <publishingServerId>central</publishingServerId>
+                </configuration>
             </plugin>
 
             <plugin>

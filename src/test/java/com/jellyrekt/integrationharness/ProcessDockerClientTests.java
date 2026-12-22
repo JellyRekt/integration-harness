@@ -25,7 +25,7 @@ class ProcessDockerClientTests {
 
         assertEquals(
                 List.of("docker", "build", "-t", "runtime:image", BUILD_CONTEXT.toAbsolutePath().toString()),
-                commands.getFirst());
+                commands.get(0));
     }
 
     @Test
