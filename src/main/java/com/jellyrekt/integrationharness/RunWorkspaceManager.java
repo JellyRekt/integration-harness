@@ -50,6 +50,9 @@ class RunWorkspaceManager {
         }
         request.jconomyConfig().ifPresent(yaml ->
                 write(runDirectory.resolve(RunWorkspace.JCONOMY_DATA_FOLDER).resolve("config.yml"), yaml));
+        for (SeedFile seedFile : request.seedFiles()) {
+            write(runDirectory.resolve("plugins").resolve(seedFile.pathUnderPlugins()), seedFile.content());
+        }
 
         return new RunWorkspace(runDirectory);
     }

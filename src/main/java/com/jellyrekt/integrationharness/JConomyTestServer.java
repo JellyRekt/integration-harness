@@ -219,7 +219,8 @@ public final class JConomyTestServer {
                     List.of(vaultJar, jconomyJar),
                     extensionJars,
                     knownPlayers,
-                    jconomyConfig
+                    jconomyConfig,
+                    List.of()
             ));
 
             SpigotServerLifecycleManager lifecycle = new SpigotServerLifecycleManager(

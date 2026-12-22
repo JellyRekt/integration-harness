@@ -10,6 +10,7 @@ record RunWorkspaceRequest(
         List<Path> pluginJars,
         List<Path> extensionJars,
         List<String> knownPlayers,
-        Optional<String> jconomyConfig
+        Optional<String> jconomyConfig,
+        List<SeedFile> seedFiles
 ) {
 }

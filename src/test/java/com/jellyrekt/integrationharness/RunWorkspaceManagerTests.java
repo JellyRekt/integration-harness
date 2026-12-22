@@ -41,7 +41,8 @@ class RunWorkspaceManagerTests {
                 List.of(pluginJar, vaultJar),
                 List.of(),
                 List.of("Alice", "Bob"),
-                Optional.empty()
+                Optional.empty(),
+                List.of()
         ));
 
         assertFalse(Files.exists(workspace.runDirectory().resolve("stale.txt")));
@@ -66,7 +67,8 @@ class RunWorkspaceManagerTests {
                 List.of(pluginJar),
                 List.of(),
                 List.of("Alice", "Bob"),
-                Optional.empty()
+                Optional.empty(),
+                List.of()
         ));
 
         assertEquals("eula=true\n", Files.readString(workspace.runDirectory().resolve("eula.txt")));
@@ -96,7 +98,8 @@ class RunWorkspaceManagerTests {
                 List.of(),
                 List.of(),
                 List.of("Alice", "Bob"),
-                Optional.empty()
+                Optional.empty(),
+                List.of()
         ));
 
         Path playerData = workspace.runDirectory().resolve("world/playerdata");
@@ -122,7 +125,8 @@ class RunWorkspaceManagerTests {
                 List.of(),
                 List.of(extensionJar),
                 List.of(),
-                Optional.empty()
+                Optional.empty(),
+                List.of()
         ));
 
         assertEquals("extension",
@@ -141,7 +145,8 @@ class RunWorkspaceManagerTests {
                 List.of(),
                 List.of(),
                 List.of(),
-                Optional.empty()
+                Optional.empty(),
+                List.of()
         ));
 
         assertFalse(Files.exists(workspace.runDirectory().resolve("plugins/JConomy/extensions")));
@@ -164,9 +169,30 @@ class RunWorkspaceManagerTests {
                 List.of(),
                 List.of(),
                 List.of(),
-                Optional.of(yaml)
+                Optional.of(yaml),
+                List.of()
         ));
 
         assertEquals(yaml, Files.readString(workspace.runDirectory().resolve("plugins/JConomy/config.yml")));
+    }
+
+    @Test
+    void createWorkspaceSeedsFilesUnderPlugins() throws IOException {
+        Path cachedSpigotJar = Files.createDirectories(tempDir.resolve("cache")).resolve("spigot.jar");
+        Files.writeString(cachedSpigotJar, "spigot");
+
+        RunWorkspaceManager manager = new RunWorkspaceManager(tempDir.resolve("target/integration-runs"));
+        RunWorkspace workspace = manager.createWorkspace(new RunWorkspaceRequest(
+                "seeded",
+                cachedSpigotJar,
+                List.of(),
+                List.of(),
+                List.of(),
+                Optional.empty(),
+                List.of(new SeedFile("GoldStandard/config.yml", "rate: 2\n"), new SeedFile("motd.txt", "hello"))
+        ));
+
+        assertEquals("rate: 2\n", Files.readString(workspace.runDirectory().resolve("plugins/GoldStandard/config.yml")));
+        assertEquals("hello", Files.readString(workspace.runDirectory().resolve("plugins/motd.txt")));
     }
 }
