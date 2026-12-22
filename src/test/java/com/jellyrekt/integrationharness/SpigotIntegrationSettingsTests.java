@@ -49,7 +49,7 @@ class SpigotIntegrationSettingsTests {
     @Test
     void resolveSupportsKeepRunsFlag() {
         SpigotIntegrationSettings enabled = SpigotIntegrationSettings.resolve(
-                Map.of("jconomy.integration.keepRuns", "true"),
+                Map.of("harness.integration.keepRuns", "true"),
                 Map.of(),
                 Path.of("/home/test-user")
         );
@@ -95,7 +95,7 @@ class SpigotIntegrationSettingsTests {
     @Test
     void resolveReadsTheBuildToolsTimeout() {
         SpigotIntegrationSettings settings = SpigotIntegrationSettings.resolve(
-                Map.of("jconomy.integration.buildTools.timeout", "PT45M"),
+                Map.of("harness.integration.buildTools.timeout", "PT45M"),
                 Map.of(),
                 Path.of("/home/test-user")
         );

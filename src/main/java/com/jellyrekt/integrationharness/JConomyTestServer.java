@@ -10,7 +10,7 @@ import java.util.Optional;
 /**
  * A Spigot server running JConomy in Docker, for integration tests of JConomy and its extensions.
  *
- * <p>Each server gets a fresh workspace under the run root ({@code -Djconomy.integration.runRoot},
+ * <p>Each server gets a fresh workspace under the run root ({@code -Dharness.integration.runRoot},
  * default {@code target/integration-runs}). The Spigot jar and pinned plugins are cached under the cache root
  * ({@code -Djellyrekt.test.cache}, {@code JELLYREKT_TEST_CACHE}, default {@code ~/.jellyrekt/test-cache}).
  * Docker must be running.
@@ -91,7 +91,7 @@ public final class JConomyTestServer {
     }
 
     /**
-     * Deletes the server's workspace, unless {@code -Djconomy.integration.keepRuns=true} is set.
+     * Deletes the server's workspace, unless {@code -Dharness.integration.keepRuns=true} is set.
      * Call it only after the test's assertions passed, so that a failed run's workspace is kept for inspection.
      */
     public void deleteWorkspace() {

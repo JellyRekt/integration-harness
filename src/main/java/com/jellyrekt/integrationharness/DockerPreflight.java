@@ -12,7 +12,7 @@ final class DockerPreflight {
         ProcessResult result = processRunner.run(List.of("docker", "version"), Duration.ofSeconds(15));
         if (!result.isSuccess()) {
             throw new IllegalStateException(
-                    "Docker is required when jconomy.integration.spigot=true. Ensure Docker is installed and running."
+                    "Docker is required to run integration tests. Ensure Docker is installed and running."
             );
         }
     }

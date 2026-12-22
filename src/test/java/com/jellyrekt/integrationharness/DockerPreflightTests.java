@@ -32,7 +32,7 @@ class DockerPreflightTests {
         );
 
         assertEquals(
-                "Docker is required when jconomy.integration.spigot=true. Ensure Docker is installed and running.",
+                "Docker is required to run integration tests. Ensure Docker is installed and running.",
                 error.getMessage()
         );
     }

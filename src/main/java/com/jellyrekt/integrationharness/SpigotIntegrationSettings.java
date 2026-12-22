@@ -15,11 +15,11 @@ record SpigotIntegrationSettings(
 
     private static final String CACHE_PROPERTY = "jellyrekt.test.cache";
     private static final String CACHE_ENVIRONMENT = "JELLYREKT_TEST_CACHE";
-    private static final String KEEP_RUNS_PROPERTY = "jconomy.integration.keepRuns";
-    private static final String RUN_ROOT_PROPERTY = "jconomy.integration.runRoot";
-    private static final String SPIGOT_VERSION_PROPERTY = "jconomy.integration.spigot.version";
-    private static final String DOCKER_IMAGE_PROPERTY = "jconomy.integration.docker.image";
-    private static final String BUILD_TOOLS_TIMEOUT_PROPERTY = "jconomy.integration.buildTools.timeout";
+    private static final String KEEP_RUNS_PROPERTY = "harness.integration.keepRuns";
+    private static final String RUN_ROOT_PROPERTY = "harness.integration.runRoot";
+    private static final String SPIGOT_VERSION_PROPERTY = "harness.integration.spigot.version";
+    private static final String DOCKER_IMAGE_PROPERTY = "harness.integration.docker.image";
+    private static final String BUILD_TOOLS_TIMEOUT_PROPERTY = "harness.integration.buildTools.timeout";
 
     private static final String DEFAULT_SPIGOT_VERSION = "1.21.8";
     private static final String DEFAULT_DOCKER_IMAGE = "jellyrekt-minecraft-test-runtime:latest";
