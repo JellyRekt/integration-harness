@@ -34,13 +34,6 @@ class RunWorkspaceManager {
         for (Path pluginJar : request.pluginJars()) {
             copy(pluginJar, runDirectory.resolve("plugins").resolve(pluginJar.getFileName()));
         }
-        if (!request.extensionJars().isEmpty()) {
-            Path extensionsDirectory = runDirectory.resolve(RunWorkspace.JCONOMY_DATA_FOLDER).resolve("extensions");
-            createDirectories(extensionsDirectory);
-            for (Path extensionJar : request.extensionJars()) {
-                copy(extensionJar, extensionsDirectory.resolve(extensionJar.getFileName()));
-            }
-        }
 
         write(runDirectory.resolve("eula.txt"), "eula=true\n");
         write(runDirectory.resolve("server.properties"), serverProperties());
@@ -48,8 +41,6 @@ class RunWorkspaceManager {
         for (String player : request.knownPlayers()) {
             write(runDirectory.resolve("world/playerdata").resolve(offlineUuid(player) + ".dat"), playerDataEncoder.encode(player));
         }
-        request.jconomyConfig().ifPresent(yaml ->
-                write(runDirectory.resolve(RunWorkspace.JCONOMY_DATA_FOLDER).resolve("config.yml"), yaml));
         for (SeedFile seedFile : request.seedFiles()) {
             write(runDirectory.resolve("plugins").resolve(seedFile.pathUnderPlugins()), seedFile.content());
         }

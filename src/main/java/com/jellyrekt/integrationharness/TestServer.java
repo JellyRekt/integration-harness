@@ -3,12 +3,12 @@ package com.jellyrekt.integrationharness;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 
 /**
- * A Spigot server running JConomy in Docker, for integration tests of JConomy and its extensions.
+ * A Spigot server running in Docker, for integration tests of a Bukkit plugin.
  *
  * <p>Each server gets a fresh workspace under the run root ({@code -Dharness.integration.runRoot},
  * default {@code target/integration-runs}). The Spigot jar and pinned plugins are cached under the cache root
@@ -16,23 +16,24 @@ import java.util.Optional;
  * Docker must be running.
  *
  * <pre>{@code
- * JConomyTestServer server = JConomyTestServer.builder("my-test")
- *         .jconomyJar(jconomyJar)
+ * TestServer server = TestServer.builder("my-test")
+ *         .pluginJar(pluginJar)
+ *         .plugins("VaultUnlocked")
  *         .knownPlayers("Alice")
+ *         .seedFile("MyPlugin/config.yml", "rate: 2\n")
  *         .start();
  * try {
- *     server.execute("jconomy account create Alice");
+ *     server.execute("myplugin pay Alice 10");
  * } finally {
  *     server.stop();
  * }
- * // assert on files under server.pluginDataFolder()
+ * // assert on files under server.pluginDataFolder("MyPlugin")
  * server.deleteWorkspace();
  * }</pre>
  */
-public final class JConomyTestServer {
+public final class TestServer {
 
     private static final String LOCK_RESOURCE = "integration/spigot/artifacts-lock.json";
-    private static final String VAULT_PLUGIN = "VaultUnlocked";
     private static final Duration STARTUP_TIMEOUT = Duration.ofMinutes(2);
     private static final Duration SHUTDOWN_TIMEOUT = Duration.ofSeconds(30);
 
@@ -41,7 +42,7 @@ public final class JConomyTestServer {
     private final RunWorkspace workspace;
     private final boolean keepRuns;
 
-    private JConomyTestServer(SpigotServerLifecycleManager lifecycle, RunningSpigotServer server, RunWorkspace workspace, boolean keepRuns) {
+    private TestServer(SpigotServerLifecycleManager lifecycle, RunningSpigotServer server, RunWorkspace workspace, boolean keepRuns) {
         this.lifecycle = lifecycle;
         this.server = server;
         this.workspace = workspace;
@@ -74,13 +75,14 @@ public final class JConomyTestServer {
     }
 
     /**
-     * Returns JConomy's data folder in the server's workspace, {@code plugins/JConomy}.
-     * Read files in it after {@link #stop()}, so that JConomy has written everything.
+     * Returns a plugin's data folder in the server's workspace, {@code plugins/<pluginName>}.
+     * Read files in it after {@link #stop()}, so that the plugin has written everything.
      *
+     * @param pluginName the plugin's name, as its {@code plugin.yml} declares it
      * @return the data folder
      */
-    public Path pluginDataFolder() {
-        return workspace.runDirectory().resolve(RunWorkspace.JCONOMY_DATA_FOLDER);
+    public Path pluginDataFolder(String pluginName) {
+        return workspace.runDirectory().resolve("plugins").resolve(pluginName);
     }
 
     /**
@@ -99,29 +101,39 @@ public final class JConomyTestServer {
     }
 
     /**
-     * Describes a {@link JConomyTestServer} to start.
+     * Describes a {@link TestServer} to start.
      */
     public static final class Builder {
 
         private final String testId;
-        private Path jconomyJar;
+        private Path pluginJar;
+        private List<String> plugins = List.of();
         private List<String> knownPlayers = List.of();
-        private List<Path> extensionJars = List.of();
-        private Optional<String> jconomyConfig = Optional.empty();
-        private Optional<String> dockerNetwork = Optional.empty();
+        private final List<SeedFile> seedFiles = new ArrayList<>();
 
         private Builder(String testId) {
             this.testId = Objects.requireNonNull(testId, "testId");
         }
 
         /**
-         * Sets the JConomy plugin jar to install. Required.
+         * Sets the jar of the plugin under test, installed into {@code plugins/}. Required.
          *
-         * @param jconomyJar path to the JConomy jar
+         * @param pluginJar path to the plugin jar
          * @return this builder
          */
-        public Builder jconomyJar(Path jconomyJar) {
-            this.jconomyJar = Objects.requireNonNull(jconomyJar, "jconomyJar");
+        public Builder pluginJar(Path pluginJar) {
+            this.pluginJar = Objects.requireNonNull(pluginJar, "pluginJar");
+            return this;
+        }
+
+        /**
+         * Sets other plugins to install, by their names in the artifact lock.
+         *
+         * @param plugins plugin names, as the lock's {@code plugins[].name} gives them
+         * @return this builder
+         */
+        public Builder plugins(String... plugins) {
+            this.plugins = List.of(plugins);
             return this;
         }
 
@@ -137,61 +149,33 @@ public final class JConomyTestServer {
         }
 
         /**
-         * Sets the JConomy extension jars to install into {@code plugins/JConomy/extensions/}, where JConomy
-         * loads them at startup.
+         * Writes a file into the server's {@code plugins/} directory before the server starts, for example a
+         * plugin's {@code config.yml}.
          *
-         * @param extensionJars paths to the extension jars
+         * @param pathUnderPlugins the file's path relative to {@code plugins/}, for example
+         *                         {@code MyPlugin/config.yml}
+         * @param content          the file's content
          * @return this builder
+         * @throws IllegalArgumentException if the path is absolute or leaves {@code plugins/}
          */
-        public Builder extensionJars(Path... extensionJars) {
-            this.extensionJars = List.of(extensionJars);
+        public Builder seedFile(String pathUnderPlugins, String content) {
+            seedFiles.add(new SeedFile(pathUnderPlugins, content));
             return this;
         }
 
         /**
-         * Sets the content of JConomy's {@code config.yml} before the server starts, for example an extension's
-         * settings. Keys left out keep JConomy's defaults. Without this, JConomy writes its default config.
-         *
-         * @param yaml the YAML to write to {@code plugins/JConomy/config.yml}
-         * @return this builder
-         */
-        public Builder jconomyConfig(String yaml) {
-            this.jconomyConfig = Optional.of(yaml);
-            return this;
-        }
-
-        /**
-         * Runs the server's container on a Docker network the test created, so that JConomy and its extensions
-         * reach the test's other containers on that network by their network aliases, for example a database.
-         * The server keeps publishing RCON to the host.
-         *
-         * @param dockerNetwork the network's name or id, for example a Testcontainers {@code Network}'s
-         *                      {@code getId()}
-         * @return this builder
-         */
-        public Builder dockerNetwork(String dockerNetwork) {
-            this.dockerNetwork = Optional.of(dockerNetwork);
-            return this;
-        }
-
-        /**
-         * Prepares the workspace, starts the server with VaultUnlocked and JConomy installed, and waits until
-         * it accepts commands. The first start for a Spigot version builds Spigot with BuildTools, which can take
-         * many minutes.
+         * Prepares the workspace, starts the server with the plugin under test and the named plugins installed,
+         * and waits until it accepts commands. The first start for a Spigot version builds Spigot with BuildTools,
+         * which can take many minutes.
          *
          * @return the running server
-         * @throws IllegalStateException if the JConomy jar or an extension jar is missing, Docker is unavailable,
-         *                               or the server does not start
+         * @throws IllegalStateException if the plugin jar is missing, a named plugin is not in the artifact lock,
+         *                               Docker is unavailable, or the server does not start
          */
-        public JConomyTestServer start() {
-            Objects.requireNonNull(jconomyJar, "jconomyJar");
-            if (!Files.exists(jconomyJar)) {
-                throw new IllegalStateException("JConomy jar not found: " + jconomyJar);
-            }
-            for (Path extensionJar : extensionJars) {
-                if (!Files.exists(extensionJar)) {
-                    throw new IllegalStateException("Extension jar not found: " + extensionJar);
-                }
+        public TestServer start() {
+            Objects.requireNonNull(pluginJar, "pluginJar");
+            if (!Files.exists(pluginJar)) {
+                throw new IllegalStateException("Plugin jar not found: " + pluginJar);
             }
 
             SpigotIntegrationSettings settings = SpigotIntegrationSettings.fromSystem();
@@ -209,18 +193,16 @@ public final class JConomyTestServer {
                     new HttpArtifactFetcher(),
                     new DockerBuildToolsSpigotJarBuilder(processRunner, settings.dockerImageName(), settings.buildToolsTimeout())
             ).ensureSpigotJar();
-            Path vaultJar = new PluginJarCache(settings.cacheRoot(), new HttpArtifactFetcher())
-                    .ensure(List.of(manifest.plugin(VAULT_PLUGIN)))
-                    .get(0);
+            List<Path> pluginJars = new ArrayList<>(new PluginJarCache(settings.cacheRoot(), new HttpArtifactFetcher())
+                    .ensure(plugins.stream().map(manifest::plugin).toList()));
+            pluginJars.add(pluginJar);
 
             RunWorkspace workspace = new RunWorkspaceManager(settings.runRoot()).createWorkspace(new RunWorkspaceRequest(
                     testId,
                     spigotJar,
-                    List.of(vaultJar, jconomyJar),
-                    extensionJars,
+                    pluginJars,
                     knownPlayers,
-                    jconomyConfig,
-                    List.of()
+                    List.copyOf(seedFiles)
             ));
 
             SpigotServerLifecycleManager lifecycle = new SpigotServerLifecycleManager(
@@ -229,7 +211,7 @@ public final class JConomyTestServer {
                     STARTUP_TIMEOUT,
                     SHUTDOWN_TIMEOUT
             );
-            return new JConomyTestServer(lifecycle, lifecycle.start(workspace, dockerNetwork), workspace, settings.keepRuns());
+            return new TestServer(lifecycle, lifecycle.start(workspace), workspace, settings.keepRuns());
         }
 
         private static ArtifactLockManifest loadManifest() {
