@@ -1,0 +1,47 @@
+package com.jellyrekt.integrationharness;
+
+import com.jellyrekt.integrationharness.probe.ProbePlugin;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+@EnabledIfSystemProperty(named = "harness.integration.spigot", matches = "true")
+class SpigotServerIT {
+
+    private static final String GREETING = "hello from the seed";
+
+    @TempDir
+    Path tempDir;
+
+    @Test
+    void runsThePluginUnderTestNextToALockedPlugin() throws IOException {
+        Path pluginJar = ProbePluginJar.build(tempDir.resolve(ProbePlugin.NAME + ".jar"));
+
+        TestServer server = TestServer.builder("harness-probe")
+                .pluginJar(pluginJar)
+                .plugins("VaultUnlocked")
+                .seedFile(ProbePlugin.NAME + "/" + ProbePlugin.GREETING_FILE, GREETING)
+                .start();
+        try {
+            assertOutputContains(server, ProbePlugin.COMMAND, "probe read: " + GREETING);
+            assertOutputContains(server, "plugins", "Vault");
+        } finally {
+            server.stop();
+        }
+
+        assertEquals(GREETING, Files.readString(server.pluginDataFolder(ProbePlugin.NAME).resolve(ProbePlugin.GREETING_FILE)));
+        server.deleteWorkspace();
+    }
+
+    private static void assertOutputContains(TestServer server, String command, String expected) {
+        String output = server.execute(command);
+        assertTrue(output.contains(expected), () -> "'" + command + "' answered: " + output);
+    }
+}
