@@ -130,7 +130,7 @@ public final class TestServer {
     public static final class Builder {
 
         private final String testId;
-        private Path pluginJar;
+        private List<Path> pluginJars = List.of();
         private List<String> plugins = List.of();
         private List<String> knownPlayers = List.of();
         private final List<SeedFile> seedFiles = new ArrayList<>();
@@ -140,13 +140,65 @@ public final class TestServer {
         }
 
         /**
-         * Sets the jar of the plugin under test, installed into {@code plugins/}. Required.
+         * Sets the jar of the plugin under test, installed into {@code plugins/}. Shorthand for
+         * {@link #pluginJars(Path...)} with one jar.
          *
          * @param pluginJar path to the plugin jar
          * @return this builder
          */
         public Builder pluginJar(Path pluginJar) {
-            this.pluginJar = Objects.requireNonNull(pluginJar, "pluginJar");
+            return pluginJars(Objects.requireNonNull(pluginJar, "pluginJar"));
+        }
+
+        /**
+         * Sets the plugin jars the test supplies, installed into {@code plugins/} next to the plugins named with
+         * {@link #plugins(String...)}: the plugin under test, and any other jar the test's build produces or
+         * resolves, such as a test fixture plugin or a plugin from a Maven repository.
+         *
+         * <p>To install a Maven artifact, let the build resolve it and pass its path. The
+         * {@code maven-dependency-plugin}'s {@code properties} goal sets a property
+         * {@code groupId:artifactId:type} to each dependency's path in the local repository, and failsafe passes
+         * it to the test as a system property:
+         *
+         * <pre>{@code
+         * <dependency>
+         *     <groupId>com.example</groupId>
+         *     <artifactId>economy-plugin</artifactId>
+         *     <version>1.0.0-SNAPSHOT</version>
+         *     <scope>test</scope>
+         * </dependency>
+         * ...
+         * <plugin>
+         *     <artifactId>maven-dependency-plugin</artifactId>
+         *     <executions>
+         *         <execution>
+         *             <goals>
+         *                 <goal>properties</goal>
+         *             </goals>
+         *         </execution>
+         *     </executions>
+         * </plugin>
+         * <plugin>
+         *     <artifactId>maven-failsafe-plugin</artifactId>
+         *     <configuration>
+         *         <systemPropertyVariables>
+         *             <economyPlugin.jar>${com.example:economy-plugin:jar}</economyPlugin.jar>
+         *         </systemPropertyVariables>
+         *     </configuration>
+         * </plugin>
+         * }</pre>
+         *
+         * <pre>{@code
+         * TestServer.builder("my-test")
+         *         .pluginJars(Path.of("target/my-plugin.jar"), Path.of(System.getProperty("economyPlugin.jar")))
+         *         .start();
+         * }</pre>
+         *
+         * @param pluginJars paths to the plugin jars
+         * @return this builder
+         */
+        public Builder pluginJars(Path... pluginJars) {
+            this.pluginJars = List.of(pluginJars);
             return this;
         }
 
@@ -188,19 +240,16 @@ public final class TestServer {
         }
 
         /**
-         * Prepares the workspace, starts the server with the plugin under test and the named plugins installed,
+         * Prepares the workspace, starts the server with the supplied plugin jars and the named plugins installed,
          * and waits until it accepts commands. The first start for a Spigot version builds Spigot with BuildTools,
          * which can take many minutes.
          *
          * @return the running server
-         * @throws IllegalStateException if the plugin jar is missing, a named plugin is not in the artifact lock,
-         *                               Docker is unavailable, or the server does not start
+         * @throws IllegalStateException if no plugin is set, a plugin jar is missing, a named plugin is not in the
+         *                               artifact lock, Docker is unavailable, or the server does not start
          */
         public TestServer start() {
-            Objects.requireNonNull(pluginJar, "pluginJar");
-            if (!Files.exists(pluginJar)) {
-                throw new IllegalStateException("Plugin jar not found: " + pluginJar);
-            }
+            requirePlugins();
 
             SpigotIntegrationSettings settings = SpigotIntegrationSettings.fromSystem();
             DefaultProcessRunner processRunner = new DefaultProcessRunner();
@@ -217,14 +266,14 @@ public final class TestServer {
                     new HttpArtifactFetcher(),
                     new DockerBuildToolsSpigotJarBuilder(processRunner, settings.dockerImageName(), settings.buildToolsTimeout())
             ).ensureSpigotJar();
-            List<Path> pluginJars = new ArrayList<>(new PluginJarCache(settings.cacheRoot(), new HttpArtifactFetcher())
+            List<Path> installedJars = new ArrayList<>(new PluginJarCache(settings.cacheRoot(), new HttpArtifactFetcher())
                     .ensure(plugins.stream().map(manifest::plugin).toList()));
-            pluginJars.add(pluginJar);
+            installedJars.addAll(pluginJars);
 
             RunWorkspace workspace = new RunWorkspaceManager(settings.runRoot()).createWorkspace(new RunWorkspaceRequest(
                     testId,
                     spigotJar,
-                    pluginJars,
+                    installedJars,
                     knownPlayers,
                     List.copyOf(seedFiles)
             ));
@@ -236,6 +285,17 @@ public final class TestServer {
                     SHUTDOWN_TIMEOUT
             );
             return new TestServer(lifecycle, lifecycle.start(workspace), workspace, settings.keepRuns());
+        }
+
+        private void requirePlugins() {
+            if (pluginJars.isEmpty() && plugins.isEmpty()) {
+                throw new IllegalStateException("Install at least one plugin with pluginJars(...) or plugins(...)");
+            }
+            for (Path pluginJar : pluginJars) {
+                if (!Files.exists(pluginJar)) {
+                    throw new IllegalStateException("Plugin jar not found: " + pluginJar);
+                }
+            }
         }
 
         private static ArtifactLockManifest loadManifest() {

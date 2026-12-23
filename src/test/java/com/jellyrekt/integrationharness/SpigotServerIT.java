@@ -23,39 +23,24 @@ class SpigotServerIT {
     Path tempDir;
 
     @Test
-    void runsThePluginUnderTestNextToALockedPlugin() throws IOException {
-        Path pluginJar = ProbePluginJar.build(tempDir);
-
+    void runsSuppliedPluginJarsNextToALockedPlugin() throws IOException {
         TestServer server = TestServer.builder("harness-probe")
-                .pluginJar(pluginJar)
+                .pluginJars(ProbePluginJar.build(tempDir), ProbePluginJar.buildDisabling(tempDir))
                 .plugins("VaultUnlocked")
                 .seedFile(ProbePlugin.NAME + "/" + ProbePlugin.GREETING_FILE, GREETING)
                 .start();
         try {
             assertOutputContains(server, ProbePlugin.COMMAND, "probe read: " + GREETING);
-            assertOutputContains(server, "plugins", "Vault");
             assertTrue(server.isPluginEnabled(ProbePlugin.NAME));
             assertTrue(server.isPluginEnabled("Vault"));
-        } finally {
-            server.stop();
-        }
-
-        assertEquals(GREETING, Files.readString(server.pluginDataFolder(ProbePlugin.NAME).resolve(ProbePlugin.GREETING_FILE)));
-        server.deleteWorkspace();
-    }
-
-    @Test
-    void reportsAPluginThatDisabledItselfAndWhatItLogged() {
-        TestServer server = TestServer.builder("harness-disabling-probe")
-                .pluginJar(ProbePluginJar.buildDisabling(tempDir))
-                .start();
-        try {
             assertFalse(server.isPluginEnabled(DisablingProbePlugin.NAME));
             assertTrue(server.serverLog().contains("[" + DisablingProbePlugin.NAME + "] " + DisablingProbePlugin.REASON),
                     server::serverLog);
         } finally {
             server.stop();
         }
+
+        assertEquals(GREETING, Files.readString(server.pluginDataFolder(ProbePlugin.NAME).resolve(ProbePlugin.GREETING_FILE)));
         server.deleteWorkspace();
     }
 
