@@ -6,6 +6,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * A Spigot server running in Docker, for integration tests of a Bukkit plugin.
@@ -99,6 +100,18 @@ public final class TestServer {
     }
 
     /**
+     * Returns the server's alias on the Docker network set with {@link Builder#dockerNetwork(String)}, the
+     * hostname by which the test's other containers on that network reach the server.
+     *
+     * @return the network alias
+     * @throws IllegalStateException if the server is not on a test's Docker network
+     */
+    public String networkAlias() {
+        return server.networkAlias().orElseThrow(() -> new IllegalStateException(
+                "The server is not on a test's Docker network; set one with Builder.dockerNetwork(String)"));
+    }
+
+    /**
      * Returns a plugin's data folder in the server's workspace, {@code plugins/<pluginName>}.
      * Read files in it after {@link #stop()}, so that the plugin has written everything.
      *
@@ -134,6 +147,7 @@ public final class TestServer {
         private List<String> plugins = List.of();
         private List<String> knownPlayers = List.of();
         private final List<SeedFile> seedFiles = new ArrayList<>();
+        private Optional<String> dockerNetwork = Optional.empty();
 
         private Builder(String testId) {
             this.testId = Objects.requireNonNull(testId, "testId");
@@ -240,6 +254,21 @@ public final class TestServer {
         }
 
         /**
+         * Runs the server's container on a Docker network the test created, under a network alias that
+         * {@link TestServer#networkAlias()} returns. Plugins in the server reach the test's other containers on
+         * that network by their hostnames, for example a database, and those containers reach the server by its
+         * alias. The server keeps publishing RCON to the host.
+         *
+         * @param dockerNetwork the network's name or id, for example a Testcontainers {@code Network}'s
+         *                      {@code getId()}
+         * @return this builder
+         */
+        public Builder dockerNetwork(String dockerNetwork) {
+            this.dockerNetwork = Optional.of(dockerNetwork);
+            return this;
+        }
+
+        /**
          * Prepares the workspace, starts the server with the supplied plugin jars and the named plugins installed,
          * and waits until it accepts commands. The first start for a Spigot version builds Spigot with BuildTools,
          * which can take many minutes.
@@ -284,7 +313,7 @@ public final class TestServer {
                     STARTUP_TIMEOUT,
                     SHUTDOWN_TIMEOUT
             );
-            return new TestServer(lifecycle, lifecycle.start(workspace), workspace, settings.keepRuns());
+            return new TestServer(lifecycle, lifecycle.start(workspace, dockerNetwork), workspace, settings.keepRuns());
         }
 
         private void requirePlugins() {

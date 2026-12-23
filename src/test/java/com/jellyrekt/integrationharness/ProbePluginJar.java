@@ -19,7 +19,7 @@ final class ProbePluginJar {
     }
 
     static Path build(Path directory) {
-        return build(directory, ProbePlugin.NAME, ProbePlugin.class, "commands:\n  " + ProbePlugin.COMMAND + ": {}\n");
+        return build(directory, ProbePlugin.NAME, ProbePlugin.class, "commands:\n  " + ProbePlugin.COMMAND + ": {}\n  " + ProbePlugin.REACH_COMMAND + ": {}\n");
     }
 
     static Path buildDisabling(Path directory) {

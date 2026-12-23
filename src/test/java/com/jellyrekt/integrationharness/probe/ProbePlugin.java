@@ -5,17 +5,26 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.net.Socket;
 import java.nio.file.Files;
 
 public final class ProbePlugin extends JavaPlugin {
 
     public static final String NAME = "HarnessProbe";
     public static final String COMMAND = "probe";
+    public static final String REACH_COMMAND = "probe-reach";
     public static final String GREETING_FILE = "greeting.txt";
+
+    private static final int CONNECT_TIMEOUT_MILLIS = 5000;
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        sender.sendMessage("probe read: " + readGreeting());
+        if (command.getName().equals(REACH_COMMAND)) {
+            sender.sendMessage(reach(args[0], Integer.parseInt(args[1])));
+        } else {
+            sender.sendMessage("probe read: " + readGreeting());
+        }
         return true;
     }
 
@@ -24,6 +33,15 @@ public final class ProbePlugin extends JavaPlugin {
             return Files.readString(getDataFolder().toPath().resolve(GREETING_FILE));
         } catch (IOException exception) {
             return "no greeting (" + exception + ")";
+        }
+    }
+
+    private static String reach(String host, int port) {
+        try (Socket socket = new Socket()) {
+            socket.connect(new InetSocketAddress(host, port), CONNECT_TIMEOUT_MILLIS);
+            return "probe reached " + host + ":" + port;
+        } catch (IOException exception) {
+            return "probe could not reach " + host + ":" + port + " (" + exception + ")";
         }
     }
 }
