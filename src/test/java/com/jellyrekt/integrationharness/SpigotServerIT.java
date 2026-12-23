@@ -5,6 +5,10 @@ import com.jellyrekt.integrationharness.probe.ProbePlugin;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.junit.jupiter.api.io.TempDir;
+import org.testcontainers.containers.Container;
+import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.containers.Network;
+import org.testcontainers.utility.DockerImageName;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -18,6 +22,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class SpigotServerIT {
 
     private static final String GREETING = "hello from the seed";
+    private static final String NEIGHBOUR_IMAGE = "nginx:1.27-alpine";
+    private static final String NEIGHBOUR_ALIAS = "neighbour";
+    private static final int NEIGHBOUR_PORT = 80;
 
     @TempDir
     Path tempDir;
@@ -42,6 +49,31 @@ class SpigotServerIT {
 
         assertEquals(GREETING, Files.readString(server.pluginDataFolder(ProbePlugin.NAME).resolve(ProbePlugin.GREETING_FILE)));
         server.deleteWorkspace();
+    }
+
+    @Test
+    void sharesTheTestsDockerNetwork() throws IOException, InterruptedException {
+        try (Network network = Network.newNetwork();
+                GenericContainer<?> neighbour = new GenericContainer<>(DockerImageName.parse(NEIGHBOUR_IMAGE))
+                        .withNetwork(network)
+                        .withNetworkAliases(NEIGHBOUR_ALIAS)) {
+            neighbour.start();
+
+            TestServer server = TestServer.builder("harness-network")
+                    .pluginJar(ProbePluginJar.build(tempDir))
+                    .dockerNetwork(network.getId())
+                    .start();
+            try {
+                assertOutputContains(server, ProbePlugin.REACH_COMMAND + " " + NEIGHBOUR_ALIAS + " " + NEIGHBOUR_PORT,
+                        "probe reached " + NEIGHBOUR_ALIAS + ":" + NEIGHBOUR_PORT);
+                Container.ExecResult reachServer = neighbour.execInContainer(
+                        "nc", "-z", "-w", "5", server.networkAlias(), String.valueOf(RunWorkspace.CONTAINER_RCON_PORT));
+                assertEquals(0, reachServer.getExitCode(), reachServer::getStderr);
+            } finally {
+                server.stop();
+            }
+            server.deleteWorkspace();
+        }
     }
 
     private static void assertOutputContains(TestServer server, String command, String expected) {
