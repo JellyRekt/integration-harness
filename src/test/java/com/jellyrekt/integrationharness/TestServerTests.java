@@ -3,6 +3,8 @@ package com.jellyrekt.integrationharness;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -14,13 +16,13 @@ class TestServerTests {
     Path tempDir;
 
     @Test
-    void startFailsBeforeUsingDockerWithoutAPluginJar() {
-        NullPointerException error = assertThrows(
-                NullPointerException.class,
+    void startFailsBeforeUsingDockerWithoutAnyPlugin() {
+        IllegalStateException error = assertThrows(
+                IllegalStateException.class,
                 () -> TestServer.builder("no-plugin").start()
         );
 
-        assertEquals("pluginJar", error.getMessage());
+        assertEquals("Install at least one plugin with pluginJars(...) or plugins(...)", error.getMessage());
     }
 
     @Test
@@ -30,6 +32,19 @@ class TestServerTests {
         IllegalStateException error = assertThrows(
                 IllegalStateException.class,
                 () -> TestServer.builder("missing-jar").pluginJar(missingJar).start()
+        );
+
+        assertEquals("Plugin jar not found: " + missingJar, error.getMessage());
+    }
+
+    @Test
+    void startFailsBeforeUsingDockerNamingTheMissingOneOfSeveralPluginJars() throws IOException {
+        Path presentJar = Files.createFile(tempDir.resolve("GoldStandard.jar"));
+        Path missingJar = tempDir.resolve("TestEconomyProvider.jar");
+
+        IllegalStateException error = assertThrows(
+                IllegalStateException.class,
+                () -> TestServer.builder("missing-second-jar").pluginJars(presentJar, missingJar).start()
         );
 
         assertEquals("Plugin jar not found: " + missingJar, error.getMessage());
