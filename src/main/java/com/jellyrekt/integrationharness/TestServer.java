@@ -75,6 +75,30 @@ public final class TestServer {
     }
 
     /**
+     * Tells whether a plugin is enabled, from the server's {@code plugins} command, which lists enabled plugins
+     * in green and disabled ones in red.
+     *
+     * @param pluginName the plugin's name, as its {@code plugin.yml} declares it
+     * @return {@code true} if the plugin is enabled; {@code false} if it is disabled, for example because it
+     *         disabled itself during startup, or if the server did not load it at all
+     * @throws IllegalStateException if the command could not be delivered
+     */
+    public boolean isPluginEnabled(String pluginName) {
+        return new PluginsCommandOutput(execute("plugins")).isEnabled(pluginName);
+    }
+
+    /**
+     * Returns the server's log so far, {@code logs/latest.log}, for example to assert on why a plugin disabled
+     * itself.
+     *
+     * @return the log's content
+     * @throws IllegalStateException if the log cannot be read
+     */
+    public String serverLog() {
+        return workspace.serverLog();
+    }
+
+    /**
      * Returns a plugin's data folder in the server's workspace, {@code plugins/<pluginName>}.
      * Read files in it after {@link #stop()}, so that the plugin has written everything.
      *

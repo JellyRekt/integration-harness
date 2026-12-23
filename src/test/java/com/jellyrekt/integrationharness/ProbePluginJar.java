@@ -1,6 +1,8 @@
 package com.jellyrekt.integrationharness;
 
+import com.jellyrekt.integrationharness.probe.DisablingProbePlugin;
 import com.jellyrekt.integrationharness.probe.ProbePlugin;
+import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -13,24 +15,30 @@ import java.util.jar.JarOutputStream;
 
 final class ProbePluginJar {
 
-    private static final String PLUGIN_YML = String.join("\n",
-            "name: " + ProbePlugin.NAME,
-            "version: '1.0'",
-            "main: " + ProbePlugin.class.getName(),
-            "api-version: '1.16'",
-            "commands:",
-            "  " + ProbePlugin.COMMAND + ": {}",
-            "");
-
     private ProbePluginJar() {
     }
 
-    static Path build(Path jar) {
-        String classResource = ProbePlugin.class.getName().replace('.', '/') + ".class";
+    static Path build(Path directory) {
+        return build(directory, ProbePlugin.NAME, ProbePlugin.class, "commands:\n  " + ProbePlugin.COMMAND + ": {}\n");
+    }
+
+    static Path buildDisabling(Path directory) {
+        return build(directory, DisablingProbePlugin.NAME, DisablingProbePlugin.class, "");
+    }
+
+    private static Path build(Path directory, String name, Class<? extends JavaPlugin> main, String commands) {
+        Path jar = directory.resolve(name + ".jar");
+        String pluginYml = String.join("\n",
+                "name: " + name,
+                "version: '1.0'",
+                "main: " + main.getName(),
+                "api-version: '1.16'",
+                commands);
+        String classResource = main.getName().replace('.', '/') + ".class";
         try {
-            Files.createDirectories(jar.getParent());
+            Files.createDirectories(directory);
             try (var output = new JarOutputStream(Files.newOutputStream(jar));
-                    InputStream classBytes = ProbePlugin.class.getClassLoader().getResourceAsStream(classResource)) {
+                    InputStream classBytes = main.getClassLoader().getResourceAsStream(classResource)) {
                 if (classBytes == null) {
                     throw new IllegalStateException("Missing class resource: " + classResource);
                 }
@@ -39,7 +47,7 @@ final class ProbePluginJar {
                 output.closeEntry();
 
                 output.putNextEntry(new JarEntry("plugin.yml"));
-                output.write(PLUGIN_YML.getBytes(StandardCharsets.UTF_8));
+                output.write(pluginYml.getBytes(StandardCharsets.UTF_8));
                 output.closeEntry();
             }
             return jar;
