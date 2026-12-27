@@ -42,7 +42,7 @@ class RunWorkspaceManager {
             write(runDirectory.resolve("world/playerdata").resolve(offlineUuid(player) + ".dat"), playerDataEncoder.encode(player));
         }
         for (SeedFile seedFile : request.seedFiles()) {
-            write(runDirectory.resolve("plugins").resolve(seedFile.pathUnderPlugins()), seedFile.content());
+            write(runDirectory.resolve("plugins").resolve(seedFile.destination().value()), seedFile.content());
         }
 
         return new RunWorkspace(runDirectory);

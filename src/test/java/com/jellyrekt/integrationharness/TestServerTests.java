@@ -59,6 +59,6 @@ class TestServerTests {
                 () -> builder.seedFile("../server.properties", "online-mode=true")
         );
 
-        assertEquals("Seed file path must stay under plugins/: ../server.properties", error.getMessage());
+        assertEquals("Path must stay under plugins/: ../server.properties", error.getMessage());
     }
 }
