@@ -304,7 +304,8 @@ public final class TestServer {
                     spigotJar,
                     installedJars,
                     knownPlayers,
-                    List.copyOf(seedFiles)
+                    List.copyOf(seedFiles),
+                    List.of()
             ));
 
             SpigotServerLifecycleManager lifecycle = new SpigotServerLifecycleManager(
