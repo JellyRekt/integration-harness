@@ -19,7 +19,8 @@ final class ProbePluginJar {
     }
 
     static Path build(Path directory) {
-        return build(directory, ProbePlugin.NAME, ProbePlugin.class, "commands:\n  " + ProbePlugin.COMMAND + ": {}\n  " + ProbePlugin.REACH_COMMAND + ": {}\n");
+        return build(directory, ProbePlugin.NAME, ProbePlugin.class, "commands:\n  "
+                + String.join(": {}\n  ", ProbePlugin.COMMAND, ProbePlugin.REACH_COMMAND, ProbePlugin.OPEN_JAR_COMMAND) + ": {}\n");
     }
 
     static Path buildDisabling(Path directory) {
