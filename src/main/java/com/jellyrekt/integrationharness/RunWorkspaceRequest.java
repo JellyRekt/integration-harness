@@ -8,6 +8,7 @@ record RunWorkspaceRequest(
         Path cachedSpigotJar,
         List<Path> pluginJars,
         List<String> knownPlayers,
-        List<SeedFile> seedFiles
+        List<SeedFile> seedFiles,
+        List<CopiedFile> copiedFiles
 ) {
 }

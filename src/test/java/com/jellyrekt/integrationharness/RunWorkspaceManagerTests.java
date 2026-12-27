@@ -39,6 +39,7 @@ class RunWorkspaceManagerTests {
                 cachedSpigotJar,
                 List.of(pluginJar, vaultJar),
                 List.of("Alice", "Bob"),
+                List.of(),
                 List.of()
         ));
 
@@ -63,6 +64,7 @@ class RunWorkspaceManagerTests {
                 cachedSpigotJar,
                 List.of(pluginJar),
                 List.of("Alice", "Bob"),
+                List.of(),
                 List.of()
         ));
 
@@ -90,6 +92,7 @@ class RunWorkspaceManagerTests {
                 cachedSpigotJar,
                 List.of(),
                 List.of("Alice", "Bob"),
+                List.of(),
                 List.of()
         ));
 
@@ -113,10 +116,33 @@ class RunWorkspaceManagerTests {
                 cachedSpigotJar,
                 List.of(),
                 List.of(),
-                List.of(new SeedFile("GoldStandard/config.yml", "rate: 2\n"), new SeedFile("motd.txt", "hello"))
+                List.of(new SeedFile("GoldStandard/config.yml", "rate: 2\n"), new SeedFile("motd.txt", "hello")),
+                List.of()
         ));
 
         assertEquals("rate: 2\n", Files.readString(workspace.runDirectory().resolve("plugins/GoldStandard/config.yml")));
         assertEquals("hello", Files.readString(workspace.runDirectory().resolve("plugins/motd.txt")));
+    }
+
+    @Test
+    void createWorkspaceCopiesFilesUnderPluginsUnchanged() throws IOException {
+        Path cachedSpigotJar = Files.createDirectories(tempDir.resolve("cache")).resolve("spigot.jar");
+        Files.writeString(cachedSpigotJar, "spigot");
+        byte[] extensionBytes = {'P', 'K', 3, 4, 0, (byte) 0xFF, (byte) 0xFE, '\r', '\n'};
+        Path extension = Files.write(tempDir.resolve("extension.jar"), extensionBytes);
+        Path icon = Files.write(tempDir.resolve("icon.png"), new byte[]{(byte) 0x89, 'P', 'N', 'G'});
+
+        RunWorkspaceManager manager = new RunWorkspaceManager(tempDir.resolve("target/integration-runs"));
+        RunWorkspace workspace = manager.createWorkspace(new RunWorkspaceRequest(
+                "copied",
+                cachedSpigotJar,
+                List.of(),
+                List.of(),
+                List.of(),
+                List.of(new CopiedFile(extension, "JConomy/extensions/my-extension.jar"), new CopiedFile(icon, "icon.png"))
+        ));
+
+        assertArrayEquals(extensionBytes, Files.readAllBytes(workspace.runDirectory().resolve("plugins/JConomy/extensions/my-extension.jar")));
+        assertArrayEquals(Files.readAllBytes(icon), Files.readAllBytes(workspace.runDirectory().resolve("plugins/icon.png")));
     }
 }

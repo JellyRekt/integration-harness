@@ -27,12 +27,13 @@ class RunWorkspaceManager {
         Path runDirectory = runRoot.resolve(request.testId());
         recreateDirectory(runDirectory);
 
-        createDirectories(runDirectory.resolve("plugins"));
+        Path pluginsDirectory = runDirectory.resolve("plugins");
+        createDirectories(pluginsDirectory);
         createDirectories(runDirectory.resolve("logs"));
 
         copy(request.cachedSpigotJar(), runDirectory.resolve("server.jar"));
         for (Path pluginJar : request.pluginJars()) {
-            copy(pluginJar, runDirectory.resolve("plugins").resolve(pluginJar.getFileName()));
+            copy(pluginJar, pluginsDirectory.resolve(pluginJar.getFileName()));
         }
 
         write(runDirectory.resolve("eula.txt"), "eula=true\n");
@@ -42,7 +43,10 @@ class RunWorkspaceManager {
             write(runDirectory.resolve("world/playerdata").resolve(offlineUuid(player) + ".dat"), playerDataEncoder.encode(player));
         }
         for (SeedFile seedFile : request.seedFiles()) {
-            write(runDirectory.resolve("plugins").resolve(seedFile.destination().value()), seedFile.content());
+            write(pluginsDirectory.resolve(seedFile.destination().value()), seedFile.content());
+        }
+        for (CopiedFile copiedFile : request.copiedFiles()) {
+            copy(copiedFile.source(), pluginsDirectory.resolve(copiedFile.destination().value()));
         }
 
         return new RunWorkspace(runDirectory);
@@ -63,6 +67,7 @@ class RunWorkspaceManager {
 
     private void copy(Path source, Path destination) {
         try {
+            Files.createDirectories(destination.getParent());
             Files.copy(source, destination, StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException exception) {
             throw new IllegalStateException("Failed to copy file from " + source + " to " + destination, exception);
