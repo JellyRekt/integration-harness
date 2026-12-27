@@ -147,6 +147,7 @@ public final class TestServer {
         private List<String> plugins = List.of();
         private List<String> knownPlayers = List.of();
         private final List<SeedFile> seedFiles = new ArrayList<>();
+        private final List<CopiedFile> copiedFiles = new ArrayList<>();
         private Optional<String> dockerNetwork = Optional.empty();
 
         private Builder(String testId) {
@@ -254,6 +255,21 @@ public final class TestServer {
         }
 
         /**
+         * Copies a file into the server's {@code plugins/} directory before the server starts, for example a jar
+         * that a plugin loads from its data folder. The file is copied unchanged. Call it once for each file.
+         *
+         * @param source           path to the file to copy
+         * @param pathUnderPlugins the copy's path relative to {@code plugins/}, including its file name, for
+         *                         example {@code MyPlugin/extensions/my-extension.jar}
+         * @return this builder
+         * @throws IllegalArgumentException if {@code pathUnderPlugins} is absolute or leaves {@code plugins/}
+         */
+        public Builder copyFile(Path source, String pathUnderPlugins) {
+            copiedFiles.add(new CopiedFile(source, pathUnderPlugins));
+            return this;
+        }
+
+        /**
          * Runs the server's container on a Docker network the test created, under a network alias that
          * {@link TestServer#networkAlias()} returns. Plugins in the server reach the test's other containers on
          * that network by their hostnames, for example a database, and those containers reach the server by its
@@ -274,11 +290,13 @@ public final class TestServer {
          * which can take many minutes.
          *
          * @return the running server
-         * @throws IllegalStateException if no plugin is set, a plugin jar is missing, a named plugin is not in the
-         *                               artifact lock, Docker is unavailable, or the server does not start
+         * @throws IllegalStateException if no plugin is set, a plugin jar is missing, a file to copy is missing or is
+         *                               not a regular file, a named plugin is not in the artifact lock, Docker is
+         *                               unavailable, or the server does not start
          */
         public TestServer start() {
             requirePlugins();
+            requireFilesToCopy();
 
             SpigotIntegrationSettings settings = SpigotIntegrationSettings.fromSystem();
             DefaultProcessRunner processRunner = new DefaultProcessRunner();
@@ -305,7 +323,7 @@ public final class TestServer {
                     installedJars,
                     knownPlayers,
                     List.copyOf(seedFiles),
-                    List.of()
+                    List.copyOf(copiedFiles)
             ));
 
             SpigotServerLifecycleManager lifecycle = new SpigotServerLifecycleManager(
@@ -324,6 +342,14 @@ public final class TestServer {
             for (Path pluginJar : pluginJars) {
                 if (!Files.exists(pluginJar)) {
                     throw new IllegalStateException("Plugin jar not found: " + pluginJar);
+                }
+            }
+        }
+
+        private void requireFilesToCopy() {
+            for (CopiedFile copiedFile : copiedFiles) {
+                if (!Files.isRegularFile(copiedFile.source())) {
+                    throw new IllegalStateException("File to copy is missing or not a regular file: " + copiedFile.source());
                 }
             }
         }

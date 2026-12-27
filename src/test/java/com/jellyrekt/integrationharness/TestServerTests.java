@@ -61,4 +61,50 @@ class TestServerTests {
 
         assertEquals("Path must stay under plugins/: ../server.properties", error.getMessage());
     }
+
+    @Test
+    void copyFileRejectsAPathOutsidePlugins() {
+        TestServer.Builder builder = TestServer.builder("escaping-copy");
+
+        IllegalArgumentException error = assertThrows(
+                IllegalArgumentException.class,
+                () -> builder.copyFile(tempDir.resolve("extension.jar"), "../server.jar")
+        );
+
+        assertEquals("Path must stay under plugins/: ../server.jar", error.getMessage());
+    }
+
+    @Test
+    void startFailsBeforeUsingDockerNamingTheMissingOneOfSeveralFilesToCopy() throws IOException {
+        Path pluginJar = Files.createFile(tempDir.resolve("JConomy.jar"));
+        Path presentFile = Files.createFile(tempDir.resolve("present-extension.jar"));
+        Path missingFile = tempDir.resolve("missing-extension.jar");
+
+        IllegalStateException error = assertThrows(
+                IllegalStateException.class,
+                () -> TestServer.builder("missing-copy")
+                        .pluginJar(pluginJar)
+                        .copyFile(presentFile, "JConomy/extensions/present-extension.jar")
+                        .copyFile(missingFile, "JConomy/extensions/missing-extension.jar")
+                        .start()
+        );
+
+        assertEquals("File to copy is missing or not a regular file: " + missingFile, error.getMessage());
+    }
+
+    @Test
+    void startFailsBeforeUsingDockerWhenAFileToCopyIsADirectory() throws IOException {
+        Path pluginJar = Files.createFile(tempDir.resolve("JConomy.jar"));
+        Path directory = Files.createDirectory(tempDir.resolve("extensions"));
+
+        IllegalStateException error = assertThrows(
+                IllegalStateException.class,
+                () -> TestServer.builder("directory-copy")
+                        .pluginJar(pluginJar)
+                        .copyFile(directory, "JConomy/extensions")
+                        .start()
+        );
+
+        assertEquals("File to copy is missing or not a regular file: " + directory, error.getMessage());
+    }
 }
