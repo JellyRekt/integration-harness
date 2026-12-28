@@ -1,0 +1,44 @@
+name: Maven
+description: The JDK, the Maven version and the Maven Central settings this project builds and publishes with.
+
+inputs:
+  java-version:
+    description: The JDK to build with.
+    required: false
+    default: '17'
+  maven-version:
+    description: The Maven version to build with.
+    required: false
+    default: '3.9.11'
+  gpg-private-key:
+    description: >-
+      The signing key, for a workflow that publishes a release: pass
+      secrets.GPG_PRIVATE_KEY. Left unset, no key is imported and no signing
+      profile is written, so a workflow that only builds passes nothing.
+    required: false
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Java
+      uses: actions/setup-java@v4
+      with:
+        java-version: ${{ inputs.java-version }}
+        distribution: temurin
+        # The server entry only names environment variables in settings.xml, so it is inert
+        # in a workflow that never deploys. That is what lets every workflow here share one
+        # setup, leaving the signing key as the only difference between them.
+        server-id: central
+        server-username: CENTRAL_USERNAME
+        server-password: CENTRAL_PASSWORD
+        gpg-private-key: ${{ inputs.gpg-private-key }}
+        # setup-java writes the signing profile whenever it is given a passphrase variable,
+        # key or no key, so this has to follow the key rather than always being set.
+        gpg-passphrase: ${{ inputs.gpg-private-key && 'MAVEN_GPG_PASSPHRASE' || '' }}
+
+    - name: Use Maven ${{ inputs.maven-version }}
+      shell: bash
+      run: |
+        curl -fsSL "https://archive.apache.org/dist/maven/maven-3/${{ inputs.maven-version }}/binaries/apache-maven-${{ inputs.maven-version }}-bin.tar.gz" | tar xz -C "$RUNNER_TEMP"
+        echo "$RUNNER_TEMP/apache-maven-${{ inputs.maven-version }}/bin" >> "$GITHUB_PATH"
