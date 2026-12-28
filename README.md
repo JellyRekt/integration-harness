@@ -377,6 +377,6 @@ running them inside a build container takes some care. What works:
   (`/run/desktop/mnt/host/c/...`), with `-Djellyrekt.test.cache` pointing at the mounted cache, because
   the paths the harness bind-mounts are resolved by the host's daemon, not inside the build container.
 
-## Licence
+## License
 
 MIT. See [LICENSE](LICENSE).
