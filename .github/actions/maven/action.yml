@@ -7,9 +7,11 @@ inputs:
     required: false
     default: '17'
   maven-version:
-    description: The Maven version to build with.
+    description: >-
+      The Maven version to build with. A full version (3.9.11) is used as given;
+      a prefix (3.9) resolves to the newest release on that line.
     required: false
-    default: '3.9.11'
+    default: '3.9'
   gpg-private-key:
     description: >-
       The signing key, for a workflow that publishes a release: pass
@@ -37,8 +39,26 @@ runs:
         # key or no key, so this has to follow the key rather than always being set.
         gpg-passphrase: ${{ inputs.gpg-private-key && 'MAVEN_GPG_PASSPHRASE' || '' }}
 
+    # Maven's own distributions are on Maven Central, which hosts every version for good and is
+    # the same CDN the build already resolves dependencies from. The Apache mirrors are not: a
+    # release leaves dlcdn.apache.org when its line moves on, and archive.apache.org throttles
+    # cloud addresses, so a pinned version there starts timing out some months after release.
     - name: Use Maven ${{ inputs.maven-version }}
       shell: bash
+      env:
+        REQUESTED: ${{ inputs.maven-version }}
+        BASE: https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven
       run: |
-        curl -fsSL "https://archive.apache.org/dist/maven/maven-3/${{ inputs.maven-version }}/binaries/apache-maven-${{ inputs.maven-version }}-bin.tar.gz" | tar xz -C "$RUNNER_TEMP"
-        echo "$RUNNER_TEMP/apache-maven-${{ inputs.maven-version }}/bin" >> "$GITHUB_PATH"
+        set -euo pipefail
+        if [[ "$REQUESTED" == *.*.* ]]; then
+          version="$REQUESTED"
+        else
+          version=$(curl -fsSL --retry 3 --retry-all-errors "$BASE/maven-metadata.xml" \
+            | grep -o "<version>${REQUESTED//./\.}\.[0-9.]*</version>" \
+            | sed 's/<[^>]*>//g' | sort -V | tail -1)
+          [[ -n "$version" ]] || { echo "No Maven release on line $REQUESTED" >&2; exit 1; }
+          echo "Resolved $REQUESTED to $version"
+        fi
+        curl -fsSL --retry 3 --retry-all-errors \
+          "$BASE/$version/apache-maven-$version-bin.tar.gz" | tar xz -C "$RUNNER_TEMP"
+        echo "$RUNNER_TEMP/apache-maven-$version/bin" >> "$GITHUB_PATH"
